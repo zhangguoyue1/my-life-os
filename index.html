@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MY LIFE OS · 记录人生，管理人生，优化人生</title>
+<meta name="description" content="静远的个人成长操作系统：每日工作台、日记、人生目标、读书、记忆、习惯、年度驾驶舱。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div class="brand-text"><strong>MY LIFE OS</strong><small>个人成长操作系统</small></div>
+    </div>
+    <div class="nav-group-label">PERSONAL SPACE</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <div class="privacy-badge"><span class="dot"></span> 私人空间 · 数据仅存本机</div>
+      <button class="public-link" id="btnPublicView">查看对外主页 ↗</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="btnMenu" aria-label="菜单">☰</button>
+      <div class="topbar-date" id="topbarDate"></div>
+      <div class="topbar-actions">
+        <div class="search-wrap"><span class="search-ico">⌕</span><input id="globalSearch" type="search" placeholder="全局搜索日记、目标、记忆…" autocomplete="off"></div>
+        <button class="btn primary" id="btnQuick">＋ 快速记录</button>
+      </div>
+    </header>
+
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
