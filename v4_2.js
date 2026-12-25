@@ -282,6 +282,8 @@ function bindCommon() {
 /* ============ 启动与自愈同步 ============ */
 function sync() {
   if (!L || !E || !E.state) return;
+  // v4_1 层启动晚于本层，会覆盖标题；由最新层持续纠正为实际版本
+  if (document.title !== '今天 · Life OS v4.2') document.title = '今天 · Life OS v4.2';
   const p = L.curPage;
   if (p === 'today') enhanceToday();
   else if (p === 'weekly') enhanceWeekly();
@@ -295,6 +297,7 @@ function init() {
   try {
     document.title = '今天 · Life OS v4.2';
     sync();
+    setTimeout(sync, 420); // 覆盖 v4_1 层 340ms 时的标题设置
     setInterval(sync, 700);
     window.LifeOSV42 = {
       ready: true,
