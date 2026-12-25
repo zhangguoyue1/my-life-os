@@ -1,0 +1,13 @@
+{
+  "name": "静远 · 人生记录系统 Life OS",
+  "short_name": "Life OS",
+  "description": "本地优先、私密、长期累积的个人数字家园",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#5E7463",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
