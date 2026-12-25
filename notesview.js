@@ -26,7 +26,8 @@
   function filtered() {
     var q = state.q.trim().toLowerCase();
     return items().filter(function (n) {
-      if (state.cat && n.cat !== state.cat) return false;
+      if (state.cat === '__local') { if (!n.local) return false; }
+      else if (state.cat && n.cat !== state.cat) return false;
       if (state.month && n.date.slice(0, 7) !== state.month) return false;
       if (state.onlyDated && !n.date) return false;
       if (q && (n.title + ' ' + n.body).toLowerCase().indexOf(q) < 0) return false;
@@ -46,11 +47,12 @@
 
   function card(n) {
     var open = !!state.expanded[n.id];
-    var isDiary = n.cat === 'diary' && !!n.date;
-    return '<div class="nv-item" data-id="' + esc(n.id) + '">' +
+    var isDiary = !!n.date && (n.cat === 'diary' || !!n.local);
+    var localBadge = n.local ? '<span class="nv-local" title="由本机每日日记自动合成，只存这台设备">✎ 本机日记</span>' : '';
+    return '<div class="nv-item' + (n.local ? ' nv-generated' : '') + '" data-id="' + esc(n.id) + '">' +
       '<div class="nv-d">' + (n.date ? dateLabel(n.date) : '<span class="nv-nod">—</span>') + '</div>' +
       '<div class="nv-c"><div class="nv-t"><span class="nv-chip c-' + esc(n.cat) + '">' + esc(catLabel(n.cat)) + '</span>' +
-        '<b>' + esc(n.title) + '</b><i>' + n.words + ' 字</i></div>' +
+        localBadge + '<b>' + esc(n.title) + '</b><i>' + n.words + ' 字</i></div>' +
       '<div class="nv-x">' + esc(excerpt(n.body, 118)) + '</div>' +
       '<div class="nv-f' + (open ? '' : ' hidden') + '">' + esc(n.body) + '</div>' +
       '<div class="nv-o"><button class="nv-b" data-nv="expand">' + (open ? '收起 ↑' : '展开全文 ↓') + '</button>' +
@@ -108,6 +110,8 @@
     var cats = $('#nvCats');
     if (cats && !cats.dataset.built) {
       var h = '<button class="nv-chip on" data-cat="">全部 <i>' + items().length + '</i></button>';
+      var localN = items().filter(function (x) { return x.local; }).length;
+      if (localN) h += '<button class="nv-chip c-local" data-cat="__local" title="由本机每日日记自动合成">✎ 本机日记 <i>' + localN + '</i></button>';
       (D.cats || []).forEach(function (c) {
         if (c.n) h += '<button class="nv-chip c-' + c.k + '" data-cat="' + c.k + '">' + esc(c.label) + ' <i>' + c.n + '</i></button>';
       });
@@ -117,7 +121,9 @@
     var head = $('#nvStats');
     if (head && !head.dataset.built) {
       head.innerHTML = '<span><b>' + st.total + '</b> 篇笔记</span><span><b>' + (st.words / 10000).toFixed(1) + '</b> 万字</span>' +
-        '<span><b>' + st.months + '</b> 个月份</span><span><b>' + st.dated + '</b> 篇带日期</span>';
+        '<span><b>' + st.months + '</b> 个月份</span><span><b>' + st.dated + '</b> 篇带日期</span>' +
+        (items().filter(function (x) { return x.local; }).length
+          ? '<span class="nv-sync" title="每日日记保存后自动出现在这里，只存本机、不上传">✎ 本机日记自动同步</span>' : '');
       head.dataset.built = '1';
     }
   }

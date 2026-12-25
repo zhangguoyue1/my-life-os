@@ -1,0 +1,18 @@
+/* Life OS v4.2.2 · 每日日记自动合成笔记流的补充样式 */
+
+/* 本机日记筛选 chip */
+.nv-chip.c-local{border-left:3px solid var(--gold);color:var(--gold-d);background:var(--gold-l)}
+.nv-chip.c-local.on{background:var(--gold);border-color:var(--gold);color:#fff}
+.nv-chip.c-local.on i{opacity:.85}
+
+/* 卡片上的来源标记 */
+.nv-local{font-size:10px;font-weight:600;color:var(--gold-d);background:var(--gold-l);
+  border:1px solid #EAD9B8;border-radius:20px;padding:1px 7px;white-space:nowrap}
+.nv-generated{border-left:3px solid var(--gold)}
+.nv-sync{color:var(--gold-d);font-size:11px;white-space:nowrap}
+.nv-sync::before{content:'·';margin-right:8px;color:var(--ink3)}
+
+@media(max-width:720px){
+  .nv-local{font-size:9.5px;padding:1px 6px}
+  .nv-sync{font-size:10.5px}
+}
