@@ -1,6 +1,6 @@
 /* Life OS M1 · Service Worker：预缓存应用外壳，断网可用（D3 不接天气） */
-const CACHE = 'lifeos-v4';
-const SHELL = ['./', './index.html', './styles.css', './v3.css', './v4.css', './seed.js', './engine.js', './modules.js', './app.js', './v3.js', './v4.js', './manifest.json', './icon.svg'];
+const CACHE = 'lifeos-v4-1';
+const SHELL = ['./', './index.html', './styles.css', './v3.css', './v4.css', './v4_1.css', './seed.js', './engine.js', './modules.js', './app.js', './v3.js', './v4.js', './v4_1.js', './manifest.json', './icon.svg'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

@@ -12,6 +12,18 @@ const el = function (h) { const d = document.createElement('div'); d.innerHTML =
 const $ = function (s, r) { return (r || document).querySelector(s); };
 const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 const pct = function (n) { return Math.max(0, Math.min(100, Number(n) || 0)); };
+// 轻量内容指纹：滚动双哈希 + 长度，纯同步、无需 secure context，file:// 下同样可用
+const contentHash = function (str) {
+  const s = String(str || '');
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+  const step = Math.max(1, Math.floor(s.length / 6000));
+  for (let i = 0; i < s.length; i += step) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = (Math.imul(h2 ^ (c + i), 2246822519) >>> 0);
+  }
+  return 'h' + s.length.toString(36) + '-' + h1.toString(36) + '-' + h2.toString(36);
+};
 const toast = function (m, err) { if (L) L.toast(m, null, !!err); };
 const tag = function (t, cls) { return '<span class="tag ' + (cls || 'gray') + '">' + esc(t) + '</span>'; };
 const bar = function (p, cls) { return '<div class="v4-bar"><i class="' + (cls || '') + '" style="width:' + pct(p) + '%"></i></div>'; };
@@ -376,27 +388,40 @@ function V4_photos() {
     const fs = Array.prototype.slice.call(file.files || []);
     if (!fs.length) return;
     const hd = $('#v4HdUpload').checked;
-    let done = 0;
+    // v4.1 内容去重：同一张照片（含同一批次内重复）只存一份，不重复占用本机配额
+    const seen = {};
+    (E.state.attachments || []).forEach(function (a) { if (a && a.hash) seen[a.hash] = true; });
+    let done = 0, added = 0, dup = 0;
+    const finish = function () {
+      toast('新增 ' + added + ' 张' + (dup ? ' · 已自动跳过 ' + dup + ' 张重复照片' : '') + '（仅存本机' + (hd ? '·高清原图' : '') + '）');
+      L.renderAll();
+    };
     fs.forEach(function (f) {
       const r = new FileReader();
       r.onload = async function () {
-        const data = await new Promise(function (resolve) {
-          if (hd) return resolve(r.result); // 高清原图：直接存 dataURL，不缩放
-          const img = new Image();
-          img.onload = function () {
-            const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            resolve(c.toDataURL('image/jpeg', 0.78));
-          };
-          img.src = r.result;
-        });
-        const e = await E.addEntry('photo', f.name, { tags: ['照片记忆'], title: f.name.replace(/\.[^.]+$/, ''),
-          group_id: box.dataset.group || '' });
-        await E.saveAttachment({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name,
-          hash: String(data.length) + '-' + f.name, size: data.length, data: data, hd: hd });
-        done++; if (done === fs.length) { toast('已添加 ' + done + ' 张照片（仅存本机' + (hd ? '·高清原图' : '') + '）'); L.renderAll(); }
+        try {
+          const data = await new Promise(function (resolve) {
+            if (hd) return resolve(r.result); // 高清原图：直接存 dataURL，不缩放
+            const img = new Image();
+            img.onload = function () {
+              const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+              const c = document.createElement('canvas');
+              c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+              c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+              resolve(c.toDataURL('image/jpeg', 0.78));
+            };
+            img.src = r.result;
+          });
+          const hash = contentHash(data);
+          if (seen[hash]) { dup++; done++; if (done === fs.length) finish(); return; }
+          seen[hash] = true;
+          const e = await E.addEntry('photo', f.name, { tags: ['照片记忆'], title: f.name.replace(/\.[^.]+$/, ''),
+            group_id: box.dataset.group || '' });
+          await E.saveAttachment({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name,
+            hash: hash, size: data.length, data: data, hd: hd });
+          added++;
+        } catch (err) { toast('这张照片保存失败：' + (err && err.message ? err.message : '未知原因'), true); }
+        done++; if (done === fs.length) finish();
       };
       r.readAsDataURL(f);
     });

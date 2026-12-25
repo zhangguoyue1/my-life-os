@@ -567,6 +567,7 @@ function openEditModal(id) {
   if (!e) return;
   const m = E.TYPE_META[e.type] || { label: e.type };
   const gn = e.goal_id ? E.state.goals.find(function (g) { return g.id === e.goal_id; }) : null;
+  const curTopic = (E.state.links || []).find(function (l) { return l.from_id === e.id && l.relation === '属于议题'; });
   modal('<h3>编辑 · ' + esc(m.label) + (gn ? ' <span class="tag y">所属目标：' + esc(gn.title) + '</span>' : '') + '</h3>' +
     '<div class="field"><label>标题</label><input class="inp" id="mETitle" value="' + esc(e.title) + '"></div>' +
     '<div class="field"><label>正文（同源唯一，改这里处处同步）</label><textarea class="inp" id="mEBody" style="min-height:150px">' + esc(e.body) + '</textarea></div>' +
@@ -575,10 +576,22 @@ function openEditModal(id) {
       [['private','仅自己（默认）'],['public','可公开'],['secret','敏感·完整备份可排除']].map(function (o) {
         return '<option value="' + o[0] + '"' + ((e.visibility || 'private') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>';
       }).join('') + '</select></div>' +
+    '<div class="field"><label>关联认知议题（啊哈 / 想法按议题形成认知时间线）</label><select class="inp" id="mETopic">' +
+      '<option value="">（不关联）</option>' + (E.state.topics || []).map(function (t) {
+        return '<option value="' + esc(t.id) + '"' + (curTopic && curTopic.to_id === t.id ? ' selected' : '') + '>' + esc(t.question || t.title || t.id) + '</option>';
+      }).join('') + '</select></div>' +
     '<div class="modal-foot"><button class="btn danger sm" id="mEDel">删除</button><button class="btn ghost" id="mCancel">取消</button><button class="btn" id="mESave">保存</button></div>');
   $('#mCancel').onclick = closeModal;
   $('#mESave').onclick = async function () {
     await E.updateEntry(e.id, { title: $('#mETitle').value.trim(), body: $('#mEBody').value.trim(), tags: $('#mETags').value.split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean), visibility: $('#mEVis').value });
+    // v4.1 认知时间线：议题关联走 Links（同源唯一，不复制正文）
+    const tid = $('#mETopic') ? $('#mETopic').value : '';
+    const old = (E.state.links || []).filter(function (l) { return l.from_id === e.id && l.relation === '属于议题'; });
+    if (old.length && (!tid || old[0].to_id !== tid)) {
+      E.state.links = E.state.links.filter(function (l) { return !(l.from_id === e.id && l.relation === '属于议题'); });
+      await E.commit();
+    }
+    if (tid) await E.addLink(e.id, tid, '属于议题');
     closeModal(); toast('已保存 · 同源已同步'); renderAll();
   };
   $('#mEDel').onclick = function () { closeModal(); delEntry(e.id); };

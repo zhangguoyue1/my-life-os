@@ -1,0 +1,37 @@
+/* Life OS v4.1 · 收尾增强层样式（沿用米白 / 鼠尾草绿令牌） */
+.v41-hide { display: none !important; }
+
+.v41-nav-toggle {
+  display: block; width: calc(100% - 24px); margin: 10px 12px 4px;
+  padding: 9px 11px; text-align: left; cursor: pointer;
+  background: var(--sage-l, #eef3ed); color: var(--ink, #2f3a33);
+  border: 1px dashed var(--line, #d9e0d7); border-radius: var(--r-sm, 8px);
+  font: inherit; line-height: 1.35;
+}
+.v41-nav-toggle:hover { border-color: var(--sage, #7d9a83); background: #e6eee6; }
+.v41-nav-toggle span { display: block; font-size: 12px; font-weight: 700; }
+.v41-nav-toggle small { display: block; margin-top: 2px; font-size: 10.5px; opacity: .72; }
+
+.v41-storage { margin-top: 5px; font-size: 10.5px; opacity: .78; }
+.v41-dot { display: inline-block; width: 6px; height: 6px; margin-left: 3px;
+  border-radius: 50%; background: var(--gold, #c9a227); vertical-align: middle; }
+
+.v41-diff { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+.v41-diff > div { padding: 10px 8px; text-align: center; border-radius: var(--r-sm, 8px);
+  background: var(--paper, #fbfaf6); border: 1px solid var(--line, #e4e7df); }
+.v41-diff b { display: block; font-size: 19px; line-height: 1.2; color: var(--ink, #2f3a33); }
+.v41-diff span { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.35; color: var(--ink2, #6b756c); }
+.v41-diff .pos b { color: #4f8a5b; }
+.v41-diff .neg b { color: #7d9a83; }
+.v41-diff .warn b { color: #b8763e; }
+
+.v41-chips { margin: 6px 0 10px; }
+.v41-chips > label { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; color: var(--ink2, #6b756c); }
+.v41-chip { display: inline-block; margin: 0 5px 5px 0; padding: 3px 8px; font-size: 10.5px;
+  border-radius: 999px; background: #eef3ed; color: #4f6b56; }
+.v41-rule { margin: 8px 0 4px; padding: 9px 11px; font-size: 11.5px; line-height: 1.65;
+  color: var(--ink2, #6b756c); background: #f6f8f4; border-left: 3px solid var(--sage, #7d9a83); border-radius: 0 6px 6px 0; }
+
+@media (max-width: 720px) {
+  .v41-diff { grid-template-columns: repeat(2, 1fr); }
+}

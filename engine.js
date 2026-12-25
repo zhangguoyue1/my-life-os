@@ -10,6 +10,7 @@ const DB_NAME = 'lifeos-m1';
 const DB_VER = 4;
 const SCHEMA_VERSION = 4;
 const LS_FALLBACK = 'lifeos-m1-fallback';
+const ALL_STORES = ['entries','dailyNotes','goals','persons','links','meta','books','habits','topics','manual','capsules','attachments','projects','focus','career','weeklyReviews','schedule','scheduleLog','financePlan','financeTx','debts','photoGroups','dict'];
 const DAY = 86400000;
 
 const TYPE_META = {
@@ -124,9 +125,9 @@ function persistMeta() {
   });
 }
 function persistAll() {
-  // 先同步写 localStorage 兜底，保证数据即刻落盘；再异步同步 IndexedDB
-  try { localStorage.setItem(LS_FALLBACK, JSON.stringify(serialize())); } catch (e) {}
-  if (!idb) return Promise.resolve();
+  // v4.1：IndexedDB 唯一主存；localStorage 只留轻量 meta，避免照片正文撑爆配额
+  writeFallbackMeta();
+  if (!idb) { emergencyFull(); return Promise.resolve(); }
   const jobs = [
     persistMeta(),
     clearStore('entries').then(function () { return putAll('entries', state.entries); }),
@@ -152,10 +153,101 @@ function persistAll() {
     clearStore('photoGroups').then(function () { return putAll('photoGroups', state.photoGroups); }),
     clearStore('dict').then(function () { return putAll('dict', state.dict ? [state.dict] : []); }),
   ];
-  return withTimeout(Promise.all(jobs), 2000, null);
+  // 超时 ≠ 写失败（IndexedDB 事务超时后仍会继续完成），先异步复查再决定是否降落
+  return withTimeout(Promise.all(jobs), 6000, null).then(function (r) {
+    if (!r) scheduleVerify(); else clearFallbackDirty();
+    return r;
+  }).catch(function (e) { emergencyFull(); throw e; });
+}
+let verifyTimer = null;
+function scheduleVerify() {
+  if (verifyTimer) return;
+  verifyTimer = setTimeout(async function () {
+    verifyTimer = null;
+    try {
+      const n = await withTimeout(tx('entries', 'readonly', function (os) { return os.count(); }), 2500, null);
+      if (!idb) { emergencyFull(); return; }
+      if (n === null) return;   // 只是读得慢，写队列仍会追上；保留 dirty 标记，不写全量
+      clearFallbackDirty();     // IDB 活着即认为主存有效，落后部分由串行写队列补齐
+    } catch (e) { if (!idb) emergencyFull(); }
+  }, 2500);
+}
+
+/* ============ v4.1 存储瘦身：轻量 meta / 异常降落伞 / IDB 全量装载 ============ */
+// 回滚快照只留在 IndexedDB 的 meta store；localStorage 的 meta 必须是真正的轻量子集
+function liteMeta() {
+  const m = Object.assign({}, state.meta);
+  delete m.snapshots;
+  return m;
+}
+function writeFallbackMeta() {
+  try {
+    localStorage.setItem(LS_FALLBACK, JSON.stringify({ __idb: !!idb, meta: liteMeta(), dirty: true }));
+  } catch (e) {}
+}
+function clearFallbackDirty() {
+  try {
+    const raw = localStorage.getItem(LS_FALLBACK); if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p && p.__idb === true) { p.dirty = false; localStorage.setItem(LS_FALLBACK, JSON.stringify(p)); }
+  } catch (e) {}
+}
+// 降落伞只在 IDB 确实不可用时启用；IDB 活着时绝不把全量写回 localStorage（否则瘦身形同虚设）
+function emergencyFull() {
+  if (idb) return;
+  try { localStorage.setItem(LS_FALLBACK, JSON.stringify(serialize())); } catch (e) {}
 }
 function fallbackSave() {
+  if (idb) { writeFallbackMeta(); return; }
   try { localStorage.setItem(LS_FALLBACK, JSON.stringify(serialize())); } catch (e) { throw new Error('存储不可写'); }
+}
+async function loadFromIDBAll() {
+  const names = ALL_STORES.filter(function (n) { return n !== 'meta' && n !== 'dict'; });
+  const rs = await Promise.all(names.map(function (n) {
+    return withTimeout(tx(n, 'readonly', function (os) { return os.getAll(); }), 1500, null).catch(function () { return null; });
+  }));
+  const map = {}; names.forEach(function (n, i) { map[n] = rs[i]; });
+  if (!map.entries || !map.entries.length) return false;
+  names.forEach(function (n) { if (map[n]) state[n] = map[n]; });
+  try {
+    const d = await withTimeout(tx('dict', 'readonly', function (os) { return os.getAll(); }), 1200, null);
+    state.dict = (d && d[0]) || null;
+    const m = await withTimeout(tx('meta', 'readonly', function (os) { return os.get('state'); }), 1200, null);
+    if (m && m.value) state.meta = Object.assign(state.meta, m.value);
+  } catch (e) {}
+  return true;
+}
+function applySeedUpgrade() {
+  const S = global.LIFEOS_SEED;
+  const CLONE = function (x) { return JSON.parse(JSON.stringify(x)); };
+  const KEYS = ['books','habits','topics','manual','capsules','attachments','projects','focus','career','weeklyReviews','schedule','scheduleLog','financePlan','financeTx','debts','photoGroups'];
+  if (!state.meta.seeded && state.entries.length === 0 && S) {
+    state.entries = CLONE(S.entries || []); state.goals = CLONE(S.goals || []);
+    state.persons = CLONE(S.persons || []); state.links = CLONE(S.links || []);
+    KEYS.forEach(function (k) { state[k] = CLONE(S[k] || []); });
+    state.dict = S.dict ? CLONE(S.dict) : null;
+    state.meta.seeded = true;
+  }
+  if (S && state.entries.length) {
+    KEYS.forEach(function (k) {
+      const seedArr = S[k] || [];
+      if (!state[k] || state[k].length === 0) state[k] = CLONE(seedArr);
+      else if (k === 'manual') {
+        if (!state.dict && S.dict) state.dict = CLONE(S.dict);
+        seedArr.forEach(function (x) {
+          const cur = state[k].find(function (y) { return y.chapter === x.chapter; });
+          if (!cur) state[k].push(CLONE(x));
+          else if (!cur.content && x.content) cur.content = x.content;
+        });
+      }
+    });
+  }
+}
+function storageInfo() {
+  let raw = null, p = null;
+  try { raw = localStorage.getItem(LS_FALLBACK); p = JSON.parse(raw || 'null'); } catch (e) {}
+  return { mode: (p && p.__idb === true) ? 'idb' : 'local', idb: !!idb,
+           lsBytes: (raw || '').length, dirty: !!(p && p.__idb === true && p.dirty), schemaVersion: SCHEMA_VERSION };
 }
 
 /* ============ 序列化（导出/快照统一格式） ============ */
@@ -237,62 +329,40 @@ function loadFromPack(p) {
 
 /* ============ 初始化 ============ */
 async function init() {
-  // 先读 localStorage 兜底（同步、绝不挂起），保证界面即刻有数据
-  let raw = null;
+  // 启动口径：localStorage 若仍是旧版全量 pack，则它是较新数据源、优先采信；
+  // 若已是轻量 meta（__idb:true），则从 IndexedDB 全量装载。
+  let lsFull = false, raw = null;
   try { raw = localStorage.getItem(LS_FALLBACK); } catch (e) {}
   if (raw) {
-    try { const p = JSON.parse(raw); if (!validatePack(p)) loadFromPack(p); } catch (e) {}
+    try {
+      const p = JSON.parse(raw);
+      if (p && p.__idb === true) state.meta = Object.assign(state.meta, p.meta || {});
+      else if (validatePack(p)) { loadFromPack(p); lsFull = true; }
+    } catch (e) {}
   }
-  if (!state.meta.seeded && state.entries.length === 0 && global.LIFEOS_SEED) {
-    const s = global.LIFEOS_SEED;
-    state.entries = JSON.parse(JSON.stringify(s.entries || []));
-    state.goals = JSON.parse(JSON.stringify(s.goals || []));
-    state.persons = JSON.parse(JSON.stringify(s.persons || []));
-    state.links = JSON.parse(JSON.stringify(s.links || []));
-    ['books','habits','topics','manual','capsules','attachments','projects','focus','career','weeklyReviews','schedule','scheduleLog','financePlan','financeTx','debts','photoGroups'].forEach(function (k) {
-      state[k] = JSON.parse(JSON.stringify(s[k] || []));
-    });
-    state.dict = s.dict ? JSON.parse(JSON.stringify(s.dict)) : null;
-    state.meta.seeded = true;
-  }
-  // 老库升级：只补齐缺失的结构化实体，绝不动用户已有条目（数据属于用户）
-  if (global.LIFEOS_SEED && state.entries.length) {
-    ['books','habits','topics','manual','capsules','attachments','projects','focus','career','weeklyReviews','schedule','scheduleLog','financePlan','financeTx','debts','photoGroups'].forEach(function (k) {
-      const seedArr = global.LIFEOS_SEED[k] || [];
-      if (!state[k] || state[k].length === 0) state[k] = JSON.parse(JSON.stringify(seedArr));
-      else if (k === 'manual') {
-        if (!state.dict && global.LIFEOS_SEED.dict) state.dict = JSON.parse(JSON.stringify(global.LIFEOS_SEED.dict));
-    // 说明书：已有章节保留，缺章补齐；空内容章用种子草稿填入
-        seedArr.forEach(function (s) {
-          const cur = state[k].find(function (x) { return x.chapter === s.chapter; });
-          if (!cur) state[k].push(JSON.parse(JSON.stringify(s)));
-          else if (!cur.content && s.content) cur.content = s.content;
-        });
-      }
-    });
-  }
-  // IndexedDB 读取作为增强：仅在 localStorage 无数据时才需要它，且带超时
+  applySeedUpgrade();
   idb = await openDB();
-  if (idb && state.entries.length === 0) {
-    let metaRec = null;
-    try { metaRec = await withTimeout(tx('meta', 'readonly', function (os) { return os.get('state'); }), 1200, null); } catch (e) {}
-    if (metaRec && metaRec.value) {
-      state.meta = Object.assign(state.meta, metaRec.value);
-      const [e, d, g, p, l] = await Promise.all([
-        withTimeout(tx('entries', 'readonly', function (os) { return os.getAll(); }), 1200, null),
-        withTimeout(tx('dailyNotes', 'readonly', function (os) { return os.getAll(); }), 1200, null),
-        withTimeout(tx('goals', 'readonly', function (os) { return os.getAll(); }), 1200, null),
-        withTimeout(tx('persons', 'readonly', function (os) { return os.getAll(); }), 1200, null),
-        withTimeout(tx('links', 'readonly', function (os) { return os.getAll(); }), 1200, null),
-      ]);
-      state.entries = e || []; state.dailyNotes = d || []; state.goals = g || [];
-      state.persons = p || []; state.links = l || [];
-    }
+  if (idb && !lsFull) {
+    const ok = await loadFromIDBAll();
+    if (ok) applySeedUpgrade();
   }
-  // 确保首次种子落盘
-  try { localStorage.setItem(LS_FALLBACK, JSON.stringify(serialize())); } catch (e) {}
-  if (idb) { persistAll().catch(function () {}); }
+  // 确保首次种子落盘；IDB 暂不可用时保留全量兜底，随后后台重试恢复主存
+  if (!idb) { emergencyFull(); scheduleIDBRetry(); }
+  else writeFallbackMeta();
+  if (idb) persistAll().catch(function () {});
   return state;
+}
+// 启动瞬间 IDB 打开超时（受限/繁忙环境）不代表不可用：延迟重试，恢复后自动把 localStorage 收回轻量 meta
+let idbRetry = 0;
+function scheduleIDBRetry() {
+  if (idb || idbRetry >= 3) return;
+  idbRetry++;
+  setTimeout(async function () {
+    if (idb) return;
+    idb = await openDB();
+    if (!idb) { scheduleIDBRetry(); return; }
+    persistAll().catch(function () {});
+  }, 1200);
 }
 
 /* ============ 统一 Repository（不提供复制正文接口） ============ */
@@ -859,5 +929,6 @@ global.Engine = {
   saveProject, saveCareer, saveFocus, saveWeeklyReview, toggleFocus,
   saveSchedule, saveScheduleLog, saveFinancePlan, saveFinanceTx, saveDebt, savePhotoGroup, saveDict,
   weekDates, scheduleDayLog, scheduleWeekMatrix, financeStats, dictList, capsuleUnlocked,
+  storageInfo, loadFromIDBAll, ALL_STORES,
 };
 })(window);
