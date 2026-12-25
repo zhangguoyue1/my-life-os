@@ -293,6 +293,7 @@ function init() {
   L = window.LifeOS; E = window.Engine;
   if (!L || !E || !E.state || !E.state.entries || !E.state.entries.length) { setTimeout(init, 80); return; }
   try {
+    document.title = '今天 · Life OS v4.2';
     sync();
     setInterval(sync, 700);
     window.LifeOSV42 = {
