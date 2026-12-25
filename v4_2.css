@@ -1,0 +1,76 @@
+/* Life OS v4.2 · 行动台「可维护」增强层样式（沿用米白 / 鼠尾草绿令牌） */
+
+.v42-hide { display: none !important; }
+
+/* 顶部周度数字收起时的细设置条 */
+.v42-setbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 14px; padding: 8px 13px; font-size: 11.5px; color: var(--ink2);
+  background: var(--gold-l); border: 1px dashed var(--sand2); border-radius: 9px;
+}
+.v42-setbar span { opacity: .85; }
+.v42-setbar .btn { flex: none; }
+.v42-six-set {
+  background: var(--paper); border: 1px dashed var(--sand2); border-radius: 10px;
+  color: var(--ink2); font-size: 11px; padding: 8px 6px; cursor: pointer; line-height: 1.4;
+}
+.v42-six-set:hover { border-color: var(--sage); color: var(--sage-d); background: var(--sage-ll); }
+
+/* 卡片标题里的直达维护按钮 */
+.v42-card-act {
+  margin-left: auto; background: none; border: none; padding: 0;
+  color: var(--sage-d); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.v42-card-act:hover { text-decoration: underline; }
+
+/* 设置首页弹窗 */
+.v42-note { font-size: 11.5px; line-height: 1.75; color: var(--ink3); margin: 2px 0 10px; }
+.v42-sec { padding: 12px 0; border-top: 1px solid var(--line); }
+.v42-sec:first-of-type { border-top: none; }
+.v42-sec-t { font-size: 12px; font-weight: 700; color: var(--sage-d); margin-bottom: 9px; }
+.v42-sec-t small { font-weight: 400; color: var(--ink3); margin-left: 6px; font-size: 10.5px; }
+.v42-checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 10px; margin-bottom: 10px; }
+.v42-ck { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink2); cursor: pointer; }
+.v42-ck input { accent-color: var(--sage); width: 14px; height: 14px; }
+.v42-jump { display: flex; flex-wrap: wrap; gap: 8px; }
+.v42-set-entry {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px;
+  font-size: 11.5px; color: var(--ink3);
+}
+@media (max-width: 720px) { .v42-checks { grid-template-columns: repeat(2, 1fr); } }
+
+/* 周复盘：本周三件事维护卡 */
+.v42-focus-card .v42-note { margin-bottom: 12px; }
+.v42-focus-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.v42-focus-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v42-focus-row.is-done .v42-ftext { text-decoration: line-through; opacity: .6; }
+.v42-fn { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--sage-l);
+  color: var(--sage-d); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.v42-ftext { flex: 1 1 220px; min-width: 140px; }
+.v42-fsel { flex: 0 1 170px; font-size: 11.5px; }
+.v42-fdone { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink2); white-space: nowrap; }
+.v42-fdone input { accent-color: var(--sage); }
+.v42-focus-add { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 11px; border-top: 1px dashed var(--line); }
+.v42-focus-add #v42FNew { flex: 1 1 240px; min-width: 160px; }
+.v42-focus-add #v42FNewProj { flex: 0 1 160px; font-size: 11.5px; }
+
+/* 需要收个尾：逐条可处理 */
+.v42-pend-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.v42-pend-row:last-child { border-bottom: none; }
+.v42-pend-row > span { flex: 1; min-width: 0; }
+
+/* 在途六件事：关联人生目标 */
+.v42-pj-link { display: flex; align-items: center; gap: 6px; flex: none; }
+.v42-pj-k { font-size: 10.5px; color: var(--ink3); white-space: nowrap; }
+.v42-goal-sel { font-size: 11px; padding: 4px 7px; max-width: 190px; }
+.v42-pj-tag { font-size: 10px; font-weight: 600; color: var(--sage-d); background: var(--sage-l);
+  border-radius: 999px; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+.v42-pj-tag:hover { background: var(--sage); color: #fff; }
+
+/* 人生目标页：反向关联在途事 */
+.v42-gl { margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line);
+  font-size: 11.5px; color: var(--ink2); display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.v42-gl b { color: var(--sage-d); font-size: 11px; }
+.v42-gl-i { background: var(--sage-ll); border-radius: 6px; padding: 2px 8px; color: var(--sage-d); cursor: pointer; }
+.v42-gl-i:hover { background: var(--sage-l); }

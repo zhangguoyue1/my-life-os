@@ -1,5 +1,5 @@
 /* ============================================================
- * Life OS · 生命计时器（v4.1 增量增强层）
+ * Life OS · 此间光阴（v4.2 增量增强层，原名「生命计时器」）
  * 出生：农历乙亥年正月廿七 · 丑时（凌晨 02:15）
  *       公历 1995-02-26 02:15:00（本地时间）
  * 纯展示、零依赖、不写库、不联网；每秒刷新，页面重绘后自愈挂载。
@@ -61,8 +61,8 @@
 
   var CARD_HTML =
     '<div class="lc-card" id="lcCard">' +
-      '<div class="lc-head"><span class="lc-ic">◷</span><div class="lc-hd-t"><b>生命计时器</b>' +
-      '<small>自 ' + BIRTH_SOLAR + ' 起 · ' + BIRTH_LUNAR + '</small></div>' +
+      '<div class="lc-head"><span class="lc-ic">◷</span><div class="lc-hd-t"><b>此间光阴</b>' +
+      '<small>自 ' + BIRTH_SOLAR + ' 起 · ' + BIRTH_LUNAR + ' · 一寸一寸，都算数</small></div>' +
       '<span class="lc-age" id="lcAge">—</span></div>' +
       '<div class="lc-main">' +
         '<span class="lc-u"><b id="lcY">0</b><i>年</i></span>' +
@@ -77,7 +77,7 @@
         '<div class="lc-bar"><i id="lcBar"></i></div></div></div>' +
     '</div>';
 
-  var MINI_HTML = '<div class="lc-mini" id="lcMini"><span class="lc-mini-t">◷ 生命计时</span>' +
+  var MINI_HTML = '<div class="lc-mini" id="lcMini"><span class="lc-mini-t">◷ 此间光阴</span>' +
     '<b id="lcMiniDays">0</b><i>天</i><b id="lcMiniClock">00:00:00</b>' +
     '<small>自 ' + BIRTH_SOLAR + '</small></div>';
 

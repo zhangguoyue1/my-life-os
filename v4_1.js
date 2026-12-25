@@ -15,7 +15,7 @@ const toast = function (m, err) { if (L) L.toast(m, null, !!err); };
 
 /* ============ ① 渐进披露导航 ============ */
 // 首次只给 6 个真正每天要用的入口；其余模块「用过即点亮」，也可一键展开。
-const CORE = ['home', 'journal', 'calendar', 'habits', 'all', 'settings'];
+const CORE = ['home', 'journal', 'calendar', 'notes', 'all', 'settings'];
 const NAV_MODE_KEY = 'v41-nav-mode';
 const NAV_USER_SET_KEY = 'v41-nav-user-set';
 

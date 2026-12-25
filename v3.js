@@ -145,7 +145,8 @@ function renderToday() {
 
   let html = '<div class="page-head"><div><h1>今天</h1><p>' + esc(dateStr) +
     '　·　连续记录 ' + st.current + ' 天　·　本周已写 ' + sm.diaryDays + ' 天</p></div>' +
-    '<div class="row"><button class="btn ghost sm" data-v3="weekly">↻ 周复盘</button>' +
+    '<div class="row"><button class="btn ghost sm" data-v42set>⚙ 设置首页</button>' +
+    '<button class="btn ghost sm" data-v3="weekly">↻ 周复盘</button>' +
     '<button class="btn sm" data-v3="journal">✎ 写日记</button></div></div>';
 
   if (h.warn) {
@@ -154,11 +155,9 @@ function renderToday() {
       (window.showDirectoryPicker ? '<button class="btn ghost sm" data-v3="autobackup">启用自动备份</button>' : '') + '</div>';
   }
 
-  // 0. 周度 6 数字：一屏看清真实进度，全部由数据计算（职业规划视角）
-  const six = E.weekSixNumbers();
-  html += '<div class="v3-six">' + six.map(function (x) {
-    return '<div class="v3-six-i"><b>' + esc(x.value) + '</b><span>' + esc(x.label) + ' <small>' + esc(x.sub) + '</small></span></div>';
-  }).join('') + '</div>';
+  // 0. 周度数字：交给 v4.2「设置首页」控制；默认收起，不留没有维护入口的死数字
+  if (window.LifeOSV42 && window.LifeOSV42.renderSix) html += window.LifeOSV42.renderSix();
+  else html += '<div class="v42-setbar"><span>◷ 顶部周度数字已收起。</span><button class="btn ghost sm" data-v42set>⚙ 设置首页</button></div>';
 
   // 1. 一行式捕获（不用开面板）
   html += '<div class="v3-capture card"><div class="card-t">随手记一条 <span class="lnk">回车即存 · 不用起标题</span></div>' +
@@ -191,35 +190,7 @@ function renderToday() {
     card('本周只推这三件 <span class="lnk">' + focus.filter(function (f) { return f.done; }).length + ' / ' + focus.length + '</span>',
       '<div class="v3-checklist">' + focusHtml + '</div>') + '</div>';
 
-  // 4. 今日习惯（四周爬坡：第 1 周只推 1 条必做，其余可选，防打卡焦虑）
-  const habits = E.state.habits.filter(function (x) { return x.active !== false; });
-  const logged = {};
-  E.state.entries.forEach(function (e) {
-    if (e.type === 'habit_log' && E.dayKey(e.occurred_at) === TODAY) logged[e.habit_id] = true;
-  });
-  const ramp = E.rampWeek();
-  const must = habits.filter(function (x) { return x.must_do || ramp >= (x.ramp_week || 1); });
-  const optional = habits.filter(function (x) { return !x.must_do && ramp < (x.ramp_week || 1); });
-  const hbRow = function (x) {
-    const wk = E.habitWeekDone(x.id);
-    const doneN = typeof wk === 'object' ? wk.done : wk;
-    const target = (wk && wk.target) || x.target_freq;
-    const degraded = x.degradable && doneN < target && doneN > 0;
-    return '<button class="v3-habit ' + (logged[x.id] ? 'on' : '') + '" data-v3habit="' + x.id + '">' +
-      '<span class="hv">' + (logged[x.id] ? '✓' : '○') + '</span><span class="hn">' + esc(x.name) +
-      (x.must_do ? ' <em class="v3-must">必做</em>' : '') + '</span>' +
-      '<span class="hf">' + doneN + ' / ' + target + ' 次' + (degraded ? ' · 可降级' : '') + '</span></button>';
-  };
-  let hb = '<div class="v3-habits">' + must.map(hbRow).join('') + '</div>';
-  if (optional.length) {
-    hb += '<details class="v3-opt"><summary>另有 ' + optional.length + ' 条「可选习惯」（四周爬坡到第 ' + ramp + ' 周逐步加入，现在不做也没关系）</summary>' +
-      '<div class="v3-habits" style="margin-top:8px">' + optional.map(hbRow).join('') + '</div></details>';
-  }
-  hb += '<div class="muted" style="margin-top:8px">点击即打卡，同日不重复；每周次数独立计算，断一天不用补。' +
-    (ramp === 1 ? '本周是第 1 周：只把「' + esc((must[0] || {}).name || '必做项') + '」当成必须，其余做到即赚到。' : '') + '</div>';
-  html += card('今天的习惯 <span class="lnk">第 ' + ramp + ' 周 · 点一下就记上 ›</span>', hb, 'v3-mb');
-
-  // 5. 在途项目（真实人生，不是空壳）
+  // 4. 在途项目（真实人生，不是空壳；v4.2 起每条可关联人生目标）
   const projects = E.state.projects || [];
   let pj = '<div class="v3-projects">' + projects.map(function (p) {
     const s = E.projectStats(p);
@@ -231,18 +202,25 @@ function renderToday() {
       '<div class="v3-pj-foot"><span class="muted">' + esc(p.cadence || '') + (p.risk ? ' · 风险：' + esc(p.risk) : '') + '</span>' +
       '<button class="btn ghost sm" data-v3pj="' + esc(p.id) + '">记一条进展</button></div></div>';
   }).join('') + '</div>';
-  html += card('在途的六件事 <span class="lnk">都有明确的下一步 ›</span>', pj, 'v3-mb');
+  html += card('在途的六件事 <span class="lnk">都有明确的下一步 · 可关联人生目标 ›</span>', pj, 'v3-mb');
 
-  // 6. 待复查 / 未闭环提醒
+  // 6. 待复查 / 未闭环提醒（v4.2：每条都给「去处理」入口，不再是只能看的死列表）
   const pend = [];
   (E.state.entries || []).forEach(function (e) {
-    if (e.type === 'lesson' && e.review_at && e.review_at <= TODAY && !e.reviewed) pend.push('⚑ 教训到期复查：' + e.title);
-    if (e.type === 'decision' && !e.actual_result) pend.push('◈ 决策还没回填实际结果：' + e.title);
+    if (e.type === 'lesson' && e.review_at && e.review_at <= TODAY && !e.reviewed)
+      pend.push({ text: '⚑ 教训到期复查：' + e.title, id: e.id, page: 'lessons' });
+    if (e.type === 'decision' && !e.actual_result)
+      pend.push({ text: '◈ 决策还没回填实际结果：' + e.title, id: e.id, page: 'decisions' });
   });
   const def = E.deferQueue();
-  if (def && def.length) def.slice(0, 3).forEach(function (x) { pend.push('↷ 昨日顺延：' + (x.title || x.body || '')); });
-  html += card('需要收个尾 <span class="lnk">' + pend.length + ' 项 ›</span>',
-    pend.length ? '<div class="v3-pend">' + pend.slice(0, 8).map(function (t) { return '<div>· ' + esc(t) + '</div>'; }).join('') + '</div>'
+  if (def && def.length) def.slice(0, 3).forEach(function (x) {
+    pend.push({ text: '↷ 昨日顺延：' + (x.title || x.body || ''), id: '', page: 'journal' });
+  });
+  html += card('需要收个尾 <span class="lnk">' + pend.length + ' 项 · 逐条可处理 ›</span>',
+    pend.length ? '<div class="v3-pend">' + pend.slice(0, 8).map(function (t) {
+      return '<div class="v42-pend-row"><span>· ' + esc(t.text) + '</span>' +
+        '<button class="btn ghost sm" ' + (t.id ? 'data-v42edit="' + esc(t.id) + '"' : 'data-v42go="' + t.page + '"') + '>去处理 ›</button></div>';
+    }).join('') + '</div>'
                 : '<p class="muted" style="margin:0">没有待复查、未闭环或顺延项。挺好。</p>', 'v3-mb');
 
   // 7. 快捷入口
