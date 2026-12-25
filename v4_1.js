@@ -17,13 +17,17 @@ const toast = function (m, err) { if (L) L.toast(m, null, !!err); };
 // 首次只给 6 个真正每天要用的入口；其余模块「用过即点亮」，也可一键展开。
 const CORE = ['home', 'journal', 'calendar', 'habits', 'all', 'settings'];
 const NAV_MODE_KEY = 'v41-nav-mode';
+const NAV_USER_SET_KEY = 'v41-nav-user-set';
 
 function navMode() { try { return localStorage.getItem(NAV_MODE_KEY) || 'compact'; } catch (e) { return 'compact'; } }
+function navUserSet() { try { return localStorage.getItem(NAV_USER_SET_KEY) === '1'; } catch (e) { return false; } }
+// PC 端侧栏有完整文字、能滚动，无需靠渐进披露收起；窄屏仍用「6 项 + 全部模块抽屉」。
+function isDesktopNav() { return window.innerWidth > 820; }
 function visited() { return (E && E.state && E.state.meta && E.state.meta.openedModules) || {}; }
 
 function applyNav() {
   const nav = $('.nav'); if (!nav) return;
-  const mode = navMode(), v = visited();
+  const mode = (isDesktopNav() && !navUserSet()) ? 'full' : navMode(), v = visited();
   const links = $$('a[data-page]', nav);
   let shown = 0;
   links.forEach(function (a) {
@@ -52,7 +56,7 @@ function applyNav() {
     : '<span>－ 收起为常用模块</span><small>其余模块仍可用 ⌘K / 搜索直达</small>';
   btn.onclick = function () {
     const next = mode === 'compact' ? 'full' : 'compact';
-    try { localStorage.setItem(NAV_MODE_KEY, next); } catch (e) {}
+    try { localStorage.setItem(NAV_MODE_KEY, next); localStorage.setItem(NAV_USER_SET_KEY, '1'); } catch (e) {}
     applyNav();
     toast(next === 'compact' ? '已收起为常用 + 用过即点亮' : '已展开全部模块');
   };
@@ -206,6 +210,9 @@ function init() {
       lastSig = sig; applyNav();
     }
     window.addEventListener('hashchange', function () { setTimeout(syncIfChanged, 60); });
+    // 窗口跨过 820px 断点时，PC / 移动两套导航策略自动切换
+    let rzTimer = null;
+    window.addEventListener('resize', function () { clearTimeout(rzTimer); rzTimer = setTimeout(applyNav, 120); });
     setInterval(function () { syncIfChanged(); refreshStorageBadge(); }, 1500);
     window.LifeOSV41 = {
       ready: true, navShown: 0, CORE: CORE, applyNav: applyNav,

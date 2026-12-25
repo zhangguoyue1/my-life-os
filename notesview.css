@@ -1,0 +1,84 @@
+/* ============ 笔记流 · 连续浏览视图 ============ */
+.nv-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.nv-head h1{font-size:23px;color:var(--sage-d);font-weight:700;letter-spacing:-.2px}
+.nv-head p{font-size:12.5px;color:var(--ink3);margin-top:3px}
+#nvStats{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3)}
+#nvStats b{font-size:15px;color:var(--gold-d);font-weight:700;font-variant-numeric:tabular-nums}
+
+.nv-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:var(--paper);
+  border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:11px;box-shadow:var(--shadow)}
+.nv-tools .inp,.nv-tools select{font-size:12.5px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;
+  background:var(--bg);color:var(--ink);outline:none}
+.nv-tools .inp:focus,.nv-tools select:focus{border-color:var(--sage);background:var(--paper)}
+#nvQ{flex:1;min-width:190px}
+.nv-tools label{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.nv-tools label input{accent-color:var(--sage)}
+.nv-tools .btn{padding:7px 12px;font-size:12px}
+#nvCount{margin-left:auto;font-size:11px;color:var(--ink3);white-space:nowrap}
+
+.nv-cats{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+.nv-chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:20px;
+  background:var(--paper);color:var(--ink2);font-size:11.5px;padding:5px 11px;cursor:pointer;transition:.15s}
+.nv-chip i{font-style:normal;opacity:.6;font-size:10.5px;font-variant-numeric:tabular-nums}
+.nv-chip:hover{border-color:var(--sage);color:var(--sage-d)}
+.nv-chip.on{background:var(--sage);border-color:var(--sage);color:#fff;font-weight:600}
+.nv-chip.on i{opacity:.85}
+.nv-cats .c-diary{border-left:3px solid var(--sage)}
+.nv-cats .c-reading{border-left:3px solid var(--blue)}
+.nv-cats .c-art{border-left:3px solid var(--gold)}
+.nv-cats .c-content{border-left:3px solid #B07A8A}
+.nv-cats .c-plan{border-left:3px solid #7A8CA0}
+.nv-cats .c-reflect{border-left:3px solid #8C7BA0}
+.nv-cats .c-life{border-left:3px solid #7FA08A}
+
+.nv-month{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px;padding-left:11px;
+  border-left:3px solid var(--gold);position:sticky;top:56px;background:var(--bg);z-index:2;padding-top:5px;padding-bottom:5px}
+.nv-month b{font-size:14px;color:var(--sage-d);font-weight:700}
+.nv-month span{font-size:11px;color:var(--ink3)}
+.nv-und{border-left-color:var(--ink3)}
+
+.nv-item{display:flex;gap:14px;background:var(--paper);border:1px solid var(--line);border-radius:10px;
+  padding:13px 15px;margin-bottom:9px;transition:.15s}
+.nv-item:hover{border-color:var(--sage-l);box-shadow:var(--shadow)}
+.nv-d{flex:none;width:52px;text-align:right;padding-top:2px;font-size:14px;font-weight:700;color:var(--gold-d);
+  font-variant-numeric:tabular-nums;line-height:1.3}
+.nv-d small{display:block;font-size:10px;color:var(--ink3);font-weight:500;margin-top:2px}
+.nv-nod{color:var(--ink3);font-weight:400}
+.nv-c{flex:1;min-width:0}
+.nv-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nv-t b{font-size:13.5px;color:var(--ink);font-weight:700;word-break:break-word}
+.nv-t i{margin-left:auto;font-style:normal;font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.nv-t .nv-chip{font-size:10px;padding:2px 8px;cursor:default;border-left:3px solid var(--line)}
+.nv-t .c-diary{border-left-color:var(--sage)}
+.nv-t .c-reading{border-left-color:var(--blue)}
+.nv-t .c-art{border-left-color:var(--gold)}
+.nv-t .c-content{border-left-color:#B07A8A}
+.nv-t .c-plan{border-left-color:#7A8CA0}
+.nv-t .c-reflect{border-left-color:#8C7BA0}
+.nv-t .c-life{border-left-color:#7FA08A}
+.nv-x{font-size:12.5px;color:var(--ink2);line-height:1.75;margin-top:6px}
+.nv-f{font-size:13px;color:var(--ink);line-height:1.85;margin-top:10px;padding:12px 14px;
+  background:var(--sage-ll);border-radius:8px;white-space:pre-wrap;word-break:break-word}
+.nv-o{display:flex;gap:8px;margin-top:8px}
+.nv-b{border:none;background:none;color:var(--sage-d);font-size:11.5px;font-weight:600;padding:2px 0;cursor:pointer}
+.nv-b:hover{color:var(--gold-d);text-decoration:underline}
+
+.nv-more{text-align:center;padding:20px 0 6px}
+.nv-end{font-size:11.5px;color:var(--ink3)}
+.nv-empty{text-align:center;padding:46px 20px;color:var(--ink3)}
+.nv-empty b{display:block;font-size:15px;color:var(--sage-d);margin-bottom:6px}
+.nv-empty p{font-size:12px}
+
+/* 「今天」行动台里的直达入口 */
+.nv-go{flex:none;border:1px solid var(--line);background:var(--paper);color:var(--sage-d);
+  font-size:11.5px;font-weight:600;border-radius:20px;padding:5px 12px;cursor:pointer;white-space:nowrap}
+.nv-go:hover{border-color:var(--sage);background:var(--sage-ll)}
+
+@media(max-width:620px){
+  .nv-tools{gap:7px;padding:10px}
+  #nvCount{margin-left:0;width:100%}
+  .nv-item{gap:10px;padding:11px 12px}
+  .nv-d{width:42px;font-size:12.5px}
+  .nv-month{position:static}
+  .nv-head h1{font-size:20px}
+}
