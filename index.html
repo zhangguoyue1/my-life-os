@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="lifeclock.css">
 <link rel="stylesheet" href="notesview.css">
 <link rel="stylesheet" href="v4_2.css">
+<link rel="stylesheet" href="shortcuts.css">
 </head>
 <body>
 <div class="app">
@@ -65,6 +66,7 @@
       <div class="left"><b id="crumb">首页仪表盘</b>　·　<span id="topHint">打开即知今天做什么、最近发生什么</span></div>
       <div class="right">
         <span class="off-dot" id="offDot"><i></i><span id="offText">本地可用</span></span>
+        <button class="sc-chip" id="scTopBtn" title="保存当前编辑（Ctrl+S）">Ctrl+S 保存</button>
         <span class="chip">v3 · 私密</span>
       </div>
     </header>
@@ -157,7 +159,7 @@
         <div id="deferZone"></div>
         <div id="journalBlocks"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
-          <span class="muted" id="journalSaveTip">失焦即存 · 自动保存到本机</span>
+          <span class="muted" id="journalSaveTip">失焦即存 · Ctrl+S 立即保存 · 自动保存到本机</span>
           <button class="btn sm" id="btnJournalDone">完成</button>
         </div>
       </section>
@@ -263,6 +265,7 @@
   </main>
 </div>
 
+<button class="sc-fab" id="scSaveBtn" title="数据已在本机 · 按 Ctrl+S 不会弹「另存为」"><span class="sc-ic">⤓</span><span class="sc-tx">已存本机</span><span class="sc-kb">Ctrl S</span></button>
 <button class="fab" id="fab" title="快速记录 (N)">＋</button>
 
 <!-- 快速记录面板 -->
@@ -279,7 +282,7 @@
       <input type="date" class="inp" id="quickDate" style="width:190px">
     </div>
     <div class="panel-foot">
-      <span class="hint" id="quickHint">切类型不丢字 · 输入即存草稿</span>
+      <span class="hint" id="quickHint">切类型不丢字 · 输入即存草稿 · Ctrl+S 保存</span>
       <div class="row">
         <button class="btn ghost sm" id="quickCancel">取消</button>
         <button class="btn" id="quickSave">保存 ↵</button>
@@ -302,5 +305,6 @@
 <script src="notes.js"></script>
 <script src="notesview.js"></script>
 <script src="v4_2.js"></script>
+<script src="shortcuts.js"></script>
 </body>
 </html>
