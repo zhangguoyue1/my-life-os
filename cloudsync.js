@@ -93,6 +93,11 @@
     if (!raw) return '同步码为空';
     let c;
     try { c = JSON.parse(unb64url(raw)); } catch (e) { return '同步码格式不对，请完整复制'; }
+    // 精简同步码可省略固定的仓库/路径参数，用默认值补齐（完整旧码照旧兼容）
+    if (!c.o) c.o = DEF.o;
+    if (!c.r) c.r = DEF.r;
+    if (!c.p) c.p = DEF.p;
+    if (!c.b) c.b = DEF.b;
     if (!validCfg(c)) return '同步码缺少令牌或密钥信息';
     cfg = c;
     cfg.d = st.device; // 设备身份必须是本机自己的，否则两端同 ID 会让冲突保护失效
