@@ -139,7 +139,6 @@ function renderToday() {
   const TODAY = E.todayKey();
   const d = E.parseDay(TODAY);
   const dateStr = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' + E.WEEK[d.getDay()];
-  const h = E.backupHealth();
   const st = E.streak();
   const sm = E.weeklySummary(0);
 
@@ -149,15 +148,11 @@ function renderToday() {
     '<button class="btn ghost sm" data-v3="weekly">↻ 周复盘</button>' +
     '<button class="btn sm" data-v3="journal">✎ 写日记</button></div></div>';
 
-  if (h.warn) {
-    html += '<div class="v3-alert"><span>⚠ ' + esc(h.text) + '。数据只在这台设备，清浏览器数据就没了。</span>' +
-      '<button class="btn gold sm" data-v3="backup">现在导出备份</button>' +
-      (window.showDirectoryPicker ? '<button class="btn ghost sm" data-v3="autobackup">启用自动备份</button>' : '') + '</div>';
-  }
+  // 备份 / 自动备份告警已从「今天」首屏移除，入口统一收进「设置与备份」页；
+  // 手机 / 电脑已改为自动同步，无需在首页反复提醒手动备份。
 
-  // 0. 周度数字：交给 v4.2「设置首页」控制；默认收起，不留没有维护入口的死数字
+  // 0. 周度数字：交给 v4.2「设置首页」控制；默认收起，首屏不留占位提示
   if (window.LifeOSV42 && window.LifeOSV42.renderSix) html += window.LifeOSV42.renderSix();
-  else html += '<div class="v42-setbar"><span>◷ 顶部周度数字已收起。</span><button class="btn ghost sm" data-v42set>⚙ 设置首页</button></div>';
 
   // 1. 一行式捕获（不用开面板）
   html += '<div class="v3-capture card"><div class="card-t">随手记一条 <span class="lnk">回车即存 · 不用起标题</span></div>' +

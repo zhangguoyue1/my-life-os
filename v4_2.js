@@ -61,10 +61,7 @@ function options(list, cur, placeholder) {
 function renderSix() {
   const c = cfg();
   const vals = E.weekSixNumbers();
-  if (!c.sixKeys.length) {
-    return '<div class="v42-setbar"><span>◷ 顶部周度数字已收起 —— 不放没有维护入口的死数字。</span>' +
-      '<button class="btn ghost sm" data-v42set>⚙ 设置首页</button></div>';
-  }
+  if (!c.sixKeys.length) return ''; // 默认收起，不再在首屏留占位提示条；入口在页头「⚙ 设置首页」
   let html = '<div class="v3-six">';
   SIX.forEach(function (s, i) {
     if (c.sixKeys.indexOf(s.k) < 0) return;

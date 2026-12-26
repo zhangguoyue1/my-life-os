@@ -58,7 +58,7 @@
     </nav>
     <div class="side-foot">
       <div>本地优先 · <b id="sideCount">0</b> 条档案</div>
-      <div>数据只存在这台设备</div>
+      <div>手机 · 电脑自动同步</div>
       <div style="margin-top:6px;color:var(--gold-d)">定力 · 活在当下</div>
     </div>
   </aside>
@@ -68,9 +68,8 @@
       <div class="left"><b id="crumb">首页仪表盘</b>　·　<span id="topHint">打开即知今天做什么、最近发生什么</span></div>
       <div class="right">
         <span class="off-dot" id="offDot"><i></i><span id="offText">本地可用</span></span>
-        <span class="cs-dot cs-off" id="csDot" title="云同步状态 · 点击去设置"><i></i><span id="csTx">未开启云同步</span></span>
+        <span class="cs-dot cs-sync" id="csDot" title="手机与电脑自动同步"><i></i><span id="csTx">同步中…</span></span>
         <button class="sc-chip" id="scTopBtn" title="保存当前编辑（Ctrl+S）">Ctrl+S 保存</button>
-        <span class="chip">v3 · 私密</span>
       </div>
     </header>
 
@@ -241,8 +240,8 @@
           <div id="metricsBody" class="muted"></div>
         </div>
         <div class="card" style="margin-top:14px">
-          <div class="card-t">隐私说明</div>
-          <p class="muted">本应用无后端、无账号、无网络上传。所有条目、日记、附件仅保存在当前浏览器的 IndexedDB 中。清除浏览器数据会删除本地库，请定期导出 JSON 备份到自己的网盘或移动硬盘。公开分享前请确认仅导出标记了公开范围的内容。</p>
+          <div class="card-t">数据说明</div>
+          <p class="muted">所有条目、日记、附件保存在本机浏览器，并自动同步到你的专属数据仓，手机与电脑打开同一网址即可保持一致、无需设置。同步内容未加密，请勿记录账号密码等敏感信息；需要留档时可用上方「导出 JSON」另存一份。</p>
         </div>
       </section>
 

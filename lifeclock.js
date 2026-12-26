@@ -105,11 +105,9 @@
     var secs = Math.floor(diff / 1000);
     var clock = pad(p.h) + ':' + pad(p.mi) + ':' + pad(p.s);
 
-    // 顶栏
+    // 顶栏（只留日期星期，不再显示「今日已过 XX%」百分比，首屏更清爽）
     set('lcNowTime', pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()));
-    var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var dayPct = ((now - dayStart) / DAY * 100).toFixed(1);
-    set('lcNowSub', (now.getMonth() + 1) + '月' + now.getDate() + '日 周' + WEEK[now.getDay()] + ' · 今日已过 ' + dayPct + '%');
+    set('lcNowSub', (now.getMonth() + 1) + '月' + now.getDate() + '日 周' + WEEK[now.getDay()]);
     // 紧凑条
     set('lcMiniDays', num(days));
     set('lcMiniClock', clock);
