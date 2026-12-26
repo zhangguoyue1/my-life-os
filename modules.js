@@ -642,7 +642,7 @@ M.finance = function () {
   const all = E.state.entries.filter(function (e) { return e.type === 'finance' || (e.tags || []).indexOf('财务里程碑') >= 0; });
   let h = head('财务里程碑', '只记录里程碑，不做记账；金额默认本地存储，不在导出摘要中默认包含（需显式勾选）',
     '<button class="btn sm" data-act="addFin">＋ 记一个里程碑</button>');
-  h += '<div class="draft-banner" style="margin-bottom:14px"><span>💰 金额字段仅存本机；Markdown / 摘要导出默认不含具体金额</span>' +
+  h += '<div class="draft-banner" style="margin-bottom:14px"><span>💰 金额随数据同步；Markdown / 摘要导出默认不含具体金额</span>' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="finExportAmount"> 显式勾选才导出金额</label></div>';
   h += sortDesc(all).map(function (e) { return entryCard(e); }).join('') ||
     noData('还没有财务里程碑', '记一个关键节点（不记账）', '＋ 记一个', 'addFin');
@@ -737,7 +737,7 @@ M.photos = function () {
           const e = await E.addEntry('photo', f.name, { tags: ['照片记忆'], title: f.name.replace(/\.[^.]+$/, '') });
           await E.saveAttachment({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name,
             hash: String(data.length) + '-' + f.name, size: data.length, data: data });
-          done++; if (done === fs.length) { L.toast('已添加 ' + done + ' 张照片（仅存本机）'); L.renderAll(); }
+          done++; if (done === fs.length) { L.toast('已添加 ' + done + ' 张照片（自动同步）'); L.renderAll(); }
         };
         img.src = r.result;
       };

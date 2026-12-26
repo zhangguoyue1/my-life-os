@@ -48,7 +48,7 @@
   function card(n) {
     var open = !!state.expanded[n.id];
     var isDiary = !!n.date && (n.cat === 'diary' || !!n.local);
-    var localBadge = n.local ? '<span class="nv-local" title="由本机每日日记自动合成，只存这台设备">✎ 本机日记</span>' : '';
+    var localBadge = n.local ? '<span class="nv-local" title="由每日日记自动合成">✎ 日记</span>' : '';
     return '<div class="nv-item' + (n.local ? ' nv-generated' : '') + '" data-id="' + esc(n.id) + '">' +
       '<div class="nv-d">' + (n.date ? dateLabel(n.date) : '<span class="nv-nod">—</span>') + '</div>' +
       '<div class="nv-c"><div class="nv-t"><span class="nv-chip c-' + esc(n.cat) + '">' + esc(catLabel(n.cat)) + '</span>' +
@@ -123,7 +123,7 @@
       head.innerHTML = '<span><b>' + st.total + '</b> 篇笔记</span><span><b>' + (st.words / 10000).toFixed(1) + '</b> 万字</span>' +
         '<span><b>' + st.months + '</b> 个月份</span><span><b>' + st.dated + '</b> 篇带日期</span>' +
         (items().filter(function (x) { return x.local; }).length
-          ? '<span class="nv-sync" title="每日日记保存后自动出现在这里，只存本机、不上传">✎ 本机日记自动同步</span>' : '');
+          ? '<span class="nv-sync" title="每日日记保存后自动出现在这里，并随数据一起同步">✎ 本机日记自动同步</span>' : '');
       head.dataset.built = '1';
     }
   }

@@ -82,7 +82,7 @@ function openSettings() {
   const c = cfg();
   const ieltsStart = c.ieltsStart || ieltsDefaultStart();
   const html = '<h3>设置首页 · 今天行动台</h3>' +
-    '<p class="v42-note">这里决定「今天」页显示什么、不显示什么。不勾选任何数字，顶部那排统计就自动收起；所有配置只存本机，随备份一起导出。</p>' +
+    '<p class="v42-note">这里决定「今天」页显示什么、不显示什么。不勾选任何数字，顶部那排统计就自动收起；配置随数据一起在手机和电脑间同步。</p>' +
     '<div class="v42-sec"><div class="v42-sec-t">① 顶部周度数字 <small>全部由真实数据计算，勾选才显示</small></div>' +
       '<div class="v42-checks">' + SIX.map(function (s) {
         return '<label class="v42-ck"><input type="checkbox" data-v42six="' + s.k + '"' + (c.sixKeys.indexOf(s.k) >= 0 ? ' checked' : '') + '><span>' + esc(s.label) + '</span></label>';

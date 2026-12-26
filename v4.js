@@ -347,7 +347,7 @@ function V4_photos() {
   const groups = E.state.photoGroups || [];
   const sel = box.dataset.group || '';
   const list = sel ? photos.filter(function (e) { return (e.group_id || '') === sel; }) : photos;
-  let h = head('照片记忆', '按相册分组回看 · 支持高清原图，照片只存本机浏览器，不会上传',
+  let h = head('照片记忆', '按相册分组回看 · 支持高清原图，照片随数据自动同步',
     '<button class="btn ghost sm" data-act="maintGroup">⚙ 管理分组</button><button class="btn sm" data-act="upload">＋ 添加照片</button>' +
     '<input type="file" id="photoFile" accept="image/*" multiple class="hidden">');
   h += '<div class="filter-bar"><button class="btn ' + (!sel ? '' : 'ghost') + ' sm" data-act="grp" data-v="">全部 ' + photos.length + '</button>' +
@@ -393,7 +393,7 @@ function V4_photos() {
     (E.state.attachments || []).forEach(function (a) { if (a && a.hash) seen[a.hash] = true; });
     let done = 0, added = 0, dup = 0;
     const finish = function () {
-      toast('新增 ' + added + ' 张' + (dup ? ' · 已自动跳过 ' + dup + ' 张重复照片' : '') + '（仅存本机' + (hd ? '·高清原图' : '') + '）');
+      toast('新增 ' + added + ' 张' + (dup ? ' · 已自动跳过 ' + dup + ' 张重复照片' : '') + '（' + (hd ? '高清原图 · ' : '') + '自动同步）');
       L.renderAll();
     };
     fs.forEach(function (f) {
@@ -490,7 +490,7 @@ function V4_travel() {
       const cnt = cities[c].length;
       return '<span class="v4-city on" data-city="' + esc(c) + '">📍 ' + esc(c) + ' <small>×' + cnt + '</small></span>';
     }).join('') : '<span class="muted">还没有点亮的的城市，记一段旅程即可点亮</span>') + '</div>' +
-    '<div class="muted" style="margin-top:9px">点城市可调起高德或百度地图查看；地点坐标仅存本机，不上传。</div></div>';
+    '<div class="muted" style="margin-top:9px">点城市可调起高德或百度地图查看；地点坐标随数据一起同步。</div></div>';
   h += '<div class="filter-bar"><button class="btn ' + (!year ? '' : 'ghost') + ' sm" data-act="yr" data-v="">全部</button>' +
     years.map(function (y) { return '<button class="btn ' + (year === y ? '' : 'ghost') + ' sm" data-act="yr" data-v="' + y + '">' + y + '</button>'; }).join('') +
     '<span class="muted">共 ' + all.length + ' 段旅程</span></div>';
@@ -517,7 +517,7 @@ function travelExtra(e) {
 }
 function openMapChoice(city) {
   const mob = isMobile();
-  modal('<h3>🗺 在地图里看「' + esc(city) + '」</h3><p class="muted">调起本机地图 App 或网页版，无需配置密钥；坐标仅存本机。</p>' +
+  modal('<h3>🗺 在地图里看「' + esc(city) + '」</h3><p class="muted">调起本机地图 App 或网页版，无需配置密钥；坐标随数据一起同步。</p>' +
     '<div class="v4-map-btns">' +
     '<a class="btn" href="' + mapLink(city, 'amap', mob ? 'app' : 'web') + '" target="_blank" rel="noopener">高德地图' + (mob ? ' App' : ' 网页') + ' ›</a>' +
     '<a class="btn" href="' + mapLink(city, 'baidu', mob ? 'app' : 'web') + '" target="_blank" rel="noopener">百度地图' + (mob ? ' App' : ' 网页') + ' ›</a>' +
@@ -562,7 +562,7 @@ function V4_finance() {
 
   let h = head('财务 · 价值账本', '轻量记账 + 分析图 + 资金分配 + 债务 · 金额默认仅自己，导出不含金额（可勾选）',
     '<button class="btn sm" data-act="addTx">＋ 记一笔</button>');
-  h += '<div class="draft-banner v4-mb"><span>💰 金额只存本机；默认不进公开导出。每月提醒维护一次资金分配与债务。</span>' +
+  h += '<div class="draft-banner v4-mb"><span>💰 金额随数据同步；默认不进公开导出。每月提醒维护一次资金分配与债务。</span>' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="finExportAmount"> 显式勾选才导出金额</label></div>';
 
   // 顶部 6 数字
@@ -1012,7 +1012,7 @@ function registerV4() {
   L.PAGE_META.capsules = ['写给未来的自己', '不必上锁，写给未来的一封信，随时可读'];
   L.PAGE_META.finance = ['财务 · 价值账本', '轻量记账 + 分析图 + 资金分配 + 债务，金额仅自己'];
   L.PAGE_META.travel = ['旅行足迹', '城市点亮 + 时间 + 关联照片 + 一键调起高德/百度'];
-  L.PAGE_META.photos = ['照片记忆', '相册分组 + 高清原图，只存本机'];
+  L.PAGE_META.photos = ['照片记忆', '相册分组 + 高清原图，自动同步'];
   L.PAGE_META.health = ['健康生活记录', '快捷模板 + 近 7 天趋势，不做诊断'];
   L.PAGE_META.calendar = ['人生日历', '年总览 / 月网格 / 日三栏，补记更顺手'];
   M.health = V4_health; M.photos = V4_photos; M.travel = V4_travel;

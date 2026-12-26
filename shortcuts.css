@@ -1,41 +1,4 @@
-/* Life OS v4.2.1 · 一键保存层样式（沿用米白 / 鼠尾草绿令牌） */
-
-/* 顶栏快捷保存 */
-.sc-chip{
-  background:var(--sage-l);color:var(--sage-d);border:1px solid var(--sand2);
-  border-radius:20px;padding:4px 11px;font-size:11px;font-weight:600;
-  cursor:pointer;transition:.15s;white-space:nowrap
-}
-.sc-chip:hover{background:var(--sage);color:#fff;border-color:var(--sage)}
-.sc-chip kbd{font:inherit;opacity:.72;margin-left:2px}
-
-/* 右下角浮动快捷保存（叠在快速记录 FAB 上方） */
-.sc-fab{
-  position:fixed;right:26px;bottom:92px;z-index:45;
-  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;
-  border-radius:20px;border:1px solid var(--sand2);
-  background:var(--paper);color:var(--ink3);font-size:11.5px;font-weight:600;
-  box-shadow:0 4px 16px rgba(62,82,67,.14);cursor:pointer;transition:.16s;white-space:nowrap
-}
-.sc-fab:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(62,82,67,.22)}
-.sc-fab .sc-ic{font-size:15px;line-height:1}
-.sc-fab .sc-kb{font:10px/1 var(--font);border:1px solid var(--sand2);border-radius:4px;padding:3px 5px;color:var(--ink3);background:var(--bg)}
-.sc-fab.sc-armed{background:var(--sage);color:#fff;border-color:var(--sage)}
-.sc-fab.sc-armed .sc-kb{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.14)}
-.sc-fab.sc-ok{background:var(--gold);color:#fff;border-color:var(--gold)}
-.sc-fab.sc-ok .sc-kb{border-color:rgba(255,255,255,.4);color:#fff;background:rgba(255,255,255,.15)}
-
-/* 弹窗底部的快捷键提示（推到最左，按钮仍靠右） */
+/* Life OS v4.5 · 快捷键提示样式（仅弹窗底部提示，无常驻悬浮按钮） */
 .sc-hint{margin-right:auto;align-self:center;font-size:10.5px;color:var(--ink3);white-space:nowrap}
 .sc-hint kbd{font:10px/1 var(--font);border:1px solid var(--sand2);border-radius:4px;padding:2px 5px;background:var(--bg);color:var(--ink2)}
-
-@media(max-width:820px){
-  .sc-chip{display:none}
-  .sc-fab{right:16px;bottom:76px;height:42px;padding:0 12px}
-  .sc-fab .sc-kb{display:none}
-}
-@media(max-width:480px){
-  .sc-fab{width:42px;justify-content:center;padding:0}
-  .sc-fab .sc-tx{display:none}
-  .sc-hint{display:none}
-}
+@media(max-width:480px){.sc-hint{display:none}}

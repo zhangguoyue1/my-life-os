@@ -718,13 +718,7 @@ function bind() {
     $('#mRestore').onclick = async function () { await E.restoreSeed(); closeModal(); toast('已恢复预置档案'); renderAll(); };
   };
   $('#modal').onclick = function (e) { if (e.target === $('#modal')) closeModal(); };
-  // 在线状态
-  function offline() {
-    const on = navigator.onLine !== false;
-    $('#offDot').classList.toggle('warn', !on);
-    $('#offText').textContent = on ? '本地可用' : '离线可用';
-  }
-  window.addEventListener('online', offline); window.addEventListener('offline', offline); offline();
+  // 在线状态由同步层统一反映在顶栏状态点，此处不再重复渲染
   // 运行期改 hash 也要切页（此前只有首次启动解析 hash）
   window.addEventListener('hashchange', function () {
     const p = (location.hash || '').replace('#', '');

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#5E7463">
-<meta name="description" content="静远的人生记录系统 Life OS · 本地优先、私密、长期累积的个人数字家园">
+<meta name="description" content="静远的人生记录系统 Life OS · 手机与电脑自动同步、长期累积的个人数字家园">
 <title>人生记录系统 · Life OS</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
@@ -57,8 +57,7 @@
       <a data-page="admin"><span class="ic">▤</span><span class="tx">系统管理 · 档案项</span></a>
     </nav>
     <div class="side-foot">
-      <div>本地优先 · <b id="sideCount">0</b> 条档案</div>
-      <div>手机 · 电脑自动同步</div>
+      <div><b id="sideCount">0</b> 条档案 · 手机电脑自动同步</div>
       <div style="margin-top:6px;color:var(--gold-d)">定力 · 活在当下</div>
     </div>
   </aside>
@@ -67,9 +66,7 @@
     <header class="topbar">
       <div class="left"><b id="crumb">首页仪表盘</b>　·　<span id="topHint">打开即知今天做什么、最近发生什么</span></div>
       <div class="right">
-        <span class="off-dot" id="offDot"><i></i><span id="offText">本地可用</span></span>
         <span class="cs-dot cs-sync" id="csDot" title="手机与电脑自动同步"><i></i><span id="csTx">同步中…</span></span>
-        <button class="sc-chip" id="scTopBtn" title="保存当前编辑（Ctrl+S）">Ctrl+S 保存</button>
       </div>
     </header>
 
@@ -236,7 +233,7 @@
           </div>
         </div>
         <div class="card" style="margin-top:14px">
-          <div class="card-t">本地指标 · 仅存本机，不上传</div>
+          <div class="card-t">本地指标</div>
           <div id="metricsBody" class="muted"></div>
         </div>
         <div class="card" style="margin-top:14px">
@@ -252,7 +249,6 @@
       <section class="page" id="page-ideas"><div id="ideasBody"></div></section>
       <section class="page" id="page-lessons"><div id="lessonsBody"></div></section>
       <section class="page" id="page-decisions"><div id="decisionsBody"></div></section>
-      <section class="page" id="page-habits"><div id="habitsBody"></div></section>
       <section class="page" id="page-people"><div id="peopleBody"></div></section>
       <section class="page" id="page-relations"><div id="relationsBody"></div></section>
       <section class="page" id="page-review"><div id="reviewBody"></div></section>
@@ -267,7 +263,6 @@
   </main>
 </div>
 
-<button class="sc-fab" id="scSaveBtn" title="数据已在本机 · 按 Ctrl+S 不会弹「另存为」"><span class="sc-ic">⤓</span><span class="sc-tx">已存本机</span><span class="sc-kb">Ctrl S</span></button>
 <button class="fab" id="fab" title="快速记录 (N)">＋</button>
 
 <!-- 快速记录面板 -->
