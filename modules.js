@@ -695,14 +695,17 @@ M.photos = function () {
     h += '<div class="photo-grid">' + photos.map(function (e) {
       const a = atts.find(function (x) { return x.owner_id === e.id; });
       const orphan = e.event_id && !E.getEntry(e.event_id);
-      return '<div class="photo-card">' +
-        (a && a.data ? '<img src="' + a.data + '" alt="' + esc(e.title) + '">' : '<div class="photo-ph">▣</div>') +
+      const imgHtml = a && (a.attPath || a.data)
+        ? '<img ' + (a.attPath ? 'data-att-path="' + esc(a.attPath) + '" ' : '') + (a.data ? 'src="' + a.data + '" ' : '') + 'alt="' + esc(e.title) + '">'
+        : '<div class="photo-ph">▣</div>';
+      return '<div class="photo-card">' + imgHtml +
         '<div class="ph-body"><b>' + esc(e.title) + '</b><div class="muted">' + esc(dateOf(e)) + (e.place ? ' · ' + esc(e.place) : '') + '</div>' +
         (orphan ? '<div class="tag r" style="margin-top:5px">所属事件已删除</div>' : '') +
         '<button class="btn ghost sm" data-act="delPhoto" data-id="' + e.id + '" style="margin-top:7px">删除</button></div></div>';
     }).join('') + '</div>';
   }
   box.innerHTML = h;
+  if (global.AttStore && AttStore.hydrate) AttStore.hydrate(box);
   L.$$('[data-act]', box).forEach(function (b) { b.onclick = async function (ev) {
     ev.stopPropagation();
     if (b.dataset.act === 'upload') L.$('#photoFile').click();
@@ -735,8 +738,13 @@ M.photos = function () {
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           const data = c.toDataURL('image/jpeg', 0.78);
           const e = await E.addEntry('photo', f.name, { tags: ['照片记忆'], title: f.name.replace(/\.[^.]+$/, '') });
-          await E.saveAttachment({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name,
-            hash: String(data.length) + '-' + f.name, size: data.length, data: data });
+          const hash = global.AttStore ? AttStore.contentHash(data) : (String(data.length) + '-' + f.name);
+          let meta = { hash: hash, size: data.length, attV: 1 };
+          if (global.AttStore) {
+            try { const r = await AttStore.push(data, hash); meta = Object.assign(meta, r); }
+            catch (err) { meta.data = data; }
+          } else meta.data = data;
+          await E.saveAttachment(Object.assign({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name }, meta));
           done++; if (done === fs.length) { L.toast('已添加 ' + done + ' 张照片（自动同步）'); L.renderAll(); }
         };
         img.src = r.result;

@@ -358,13 +358,17 @@ function V4_photos() {
     const a = atts.find(function (x) { return x.owner_id === e.id; });
     const orphan = e.event_id && !E.getEntry(e.event_id);
     const g = groups.find(function (x) { return x.id === e.group_id; });
-    return '<div class="photo-card">' + (a && a.data ? '<img src="' + a.data + '" alt="' + esc(e.title) + '">' : '<div class="photo-ph">▣</div>') +
+    const imgHtml = a && (a.attPath || a.data)
+      ? '<img ' + (a.attPath ? 'data-att-path="' + esc(a.attPath) + '" ' : '') + (a.data ? 'src="' + a.data + '" ' : '') + 'alt="' + esc(e.title) + '">'
+      : '<div class="photo-ph">▣</div>';
+    return '<div class="photo-card">' + imgHtml +
       '<div class="ph-body"><b>' + esc(e.title) + '</b><div class="muted">' + esc(E.dayKey(e.occurred_at)) + (g ? ' · ' + esc(g.name) : '') + '</div>' +
       (orphan ? '<div class="tag r" style="margin-top:5px">所属事件已删除</div>' : '') +
       '<div class="row" style="margin-top:7px">' + (g ? '<button class="btn ghost sm" data-act="setGrp" data-id="' + e.id + '">换分组</button>' : '<button class="btn ghost sm" data-act="setGrp" data-id="' + e.id + '">设分组</button>') +
       '<button class="btn ghost sm" data-act="delPhoto" data-id="' + e.id + '">删除</button></div></div></div>';
   }).join('') + '</div>' : noData('这个分组还没有照片', '点「添加照片」选几张，勾选「高清原图」可保留原始画质', '＋ 添加照片', 'upload');
   box.innerHTML = h;
+  if (global.AttStore && AttStore.hydrate) AttStore.hydrate(box);
   $$('[data-act]', box).forEach(function (b) { b.onclick = async function (ev) {
     ev.stopPropagation(); const act = b.dataset.act;
     if (act === 'grp') { box.dataset.group = b.dataset.v; M.photos(); }
@@ -412,13 +416,18 @@ function V4_photos() {
             };
             img.src = r.result;
           });
-          const hash = contentHash(data);
+          const hash = global.AttStore ? AttStore.contentHash(data) : contentHash(data);
           if (seen[hash]) { dup++; done++; if (done === fs.length) finish(); return; }
           seen[hash] = true;
           const e = await E.addEntry('photo', f.name, { tags: ['照片记忆'], title: f.name.replace(/\.[^.]+$/, ''),
             group_id: box.dataset.group || '' });
-          await E.saveAttachment({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name,
-            hash: hash, size: data.length, data: data, hd: hd });
+          // v5.0：图片二进制推独立 blob，主包只存元数据（不含 data）
+          let meta = { hash: hash, size: data.length, hd: hd, attV: 1 };
+          if (global.AttStore) {
+            try { const r = await AttStore.push(data, hash); meta = Object.assign(meta, r); }
+            catch (err) { toast('照片同步到云端失败，稍后会自动重试：' + (err && err.message ? err.message : '')); meta = { hash: hash, size: data.length, hd: hd, attV: 1, data: data }; }
+          } else meta.data = data;
+          await E.saveAttachment(Object.assign({ id: E.uid(), owner_id: e.id, kind: 'image', local_path: 'OPFS/private/' + f.name }, meta));
           added++;
         } catch (err) { toast('这张照片保存失败：' + (err && err.message ? err.message : '未知原因'), true); }
         done++; if (done === fs.length) finish();

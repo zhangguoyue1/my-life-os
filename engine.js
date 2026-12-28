@@ -190,6 +190,9 @@ function scheduleVerify() {
 function liteMeta() {
   const m = Object.assign({}, state.meta);
   delete m.snapshots;
+  // v5.0：alignedRev 是「IDB 与 localStorage 同步基线的代际绑定」凭据，
+  // 只存于 IndexedDB，绝不进 localStorage 兜底，否则 IDB 被清空时代际检测会失效。
+  delete m.alignedRev;
   return m;
 }
 function writeFallbackMeta() {
