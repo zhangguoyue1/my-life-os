@@ -5,24 +5,24 @@
  *
  * 边界（重要）：只在运行时把合成条目并入 window.LifeOSNotes.items；
  *   绝不改写公开的 notes.js（脱敏静态包），也不写任何后端。
- *   用户新写的日记与合成笔记都存在本机 IndexedDB，不上传。
+ *   用户新写的日记与合成笔记随数据一起自动同步。
  * ============================================================ */
 (function () {
 'use strict';
 var L = null, E = null, D = null, V = null;
 var lastFp = '', baseline = null;
 
+// 与 v4.js 的 DN_V4 七区块保持一一对应（标签错位会导致「待改进」被贴成「感恩」等）
 var BLOCKS = [
-  { k: 'A', t: '今日计划' },
-  { k: 'B', t: '今日执行' },
-  { k: 'C', t: '今日流水账' },
-  { k: 'E', t: '今日复盘' },
-  { k: 'F', t: '今日啊哈' },
-  { k: 'D', t: '今日感恩' },
-  { k: 'G', t: '明日计划' },
+  { k: 'B', t: '今日日常' },
+  { k: 'C', t: '做得好' },
+  { k: 'D', t: '待改进' },
+  { k: 'E', t: '明日唯一必做' },
+  { k: 'F', t: '感恩清单' },
+  { k: 'G', t: '今日一句话' },
 ];
 // 取主题时优先「最像在讲一件事」的区块
-var TOPIC_ORDER = ['C', 'E', 'B', 'F', 'A', 'D', 'G'];
+var TOPIC_ORDER = ['B', 'C', 'D', 'F', 'G', 'E'];
 var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
 
 function hasContent(n) {
@@ -56,9 +56,9 @@ function dateLabel(d) {
 function pickCat(n, present, body) {
   if (present.length === 1) {
     var k = present[0];
-    if (k === 'A' || k === 'G') return 'plan';
-    if (k === 'E' || k === 'F') return 'reflect';
-    if (k === 'D') return 'life';
+    if (k === 'E') return 'plan';       // 明日唯一必做
+    if (k === 'D' || k === 'F') return 'reflect'; // 待改进 / 感恩清单
+    if (k === 'B' || k === 'C') return 'life';    // 今日日常 / 做得好
   }
   var rules = [
     { k: 'reading', re: /读书|书单|摘录|读后感|阅读|章节|笔记整理/g },
