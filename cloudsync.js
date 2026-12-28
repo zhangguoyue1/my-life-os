@@ -350,6 +350,23 @@
   const _setStatus = setStatus;
   setStatus = function (s, m) { _setStatus(s, m); if (s === 'ok') announce(); };
 
+  /* ---------------- SW 更新自愈：旧版缓存读到新格式时自动刷新到新版 ---------------- */
+  function watchSwUpdate() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      if (ev.data && ev.data.type === 'lifeos:reload') {
+        try {
+          if (!sessionStorage.getItem('lifeos.swReloaded.v46')) {
+            sessionStorage.setItem('lifeos.swReloaded.v46', '1');
+            location.reload();
+          }
+        } catch (e) {}
+      }
+    });
+    navigator.serviceWorker.ready.then(function (reg) {
+      if (reg.waiting) { try { reg.waiting.postMessage({ type: 'lifeos:skipWaiting' }); } catch (e) {} }
+    }).catch(function () {});
+  }
   function init() {
     E = global.Engine; L = global.LifeOS;
     if (!E || !E.serialize) return;
@@ -357,6 +374,7 @@
     hookWrites();
     mountCard();
     startTimers();
+    watchSwUpdate();
     syncedFp = localFingerprint();
     setStatus(navigator.onLine === false ? 'offline' : 'sync');
     setTimeout(function () { sync(); }, 120);
