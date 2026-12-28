@@ -62,6 +62,18 @@ const state = {
 
 /* ============ IndexedDB 封装（带超时兜底，避免受限环境挂起） ============ */
 let idb = null;
+// v4.9：启动完整性信号。ready 之前禁止任何全量覆写/同步推送；loadFailed 时绝不覆盖主存。
+let ready = false, loadFailed = false;
+let _readyWaiters = [];
+const readyPromise = new Promise(function (res) { _readyWaiters.push(res); });
+function markReady() { ready = true; const w = _readyWaiters; _readyWaiters = []; w.forEach(function (f) { try { f(state); } catch (e) {} }); }
+function isReady() { return ready; }
+function whenReady() { return readyPromise; }
+function storageHealth() {
+  return { ready: ready, loadFailed: loadFailed, idb: !!idb,
+           entries: state.entries.length, dailyNotes: state.dailyNotes.length,
+           metaSeeded: !!state.meta.seeded, schemaVersion: SCHEMA_VERSION };
+}
 function withTimeout(p, ms, fallback) {
   return Promise.race([p, new Promise(function (resolve) { setTimeout(function () { resolve(fallback); }, ms); })]);
 }
@@ -201,34 +213,42 @@ function fallbackSave() {
   if (idb) { writeFallbackMeta(); return; }
   try { localStorage.setItem(LS_FALLBACK, JSON.stringify(serialize())); } catch (e) { throw new Error('存储不可写'); }
 }
+// v4.9：三态结果 ok（确认读到数据或确认空库）/ failed（读超时或异常，禁止据此覆写主存）/ empty
+const LOAD_ERR = { __err: true };
 async function loadFromIDBAll() {
   const names = ALL_STORES.filter(function (n) { return n !== 'meta' && n !== 'dict'; });
   const rs = await Promise.all(names.map(function (n) {
-    return withTimeout(tx(n, 'readonly', function (os) { return os.getAll(); }), 1500, null).catch(function () { return null; });
+    return withTimeout(tx(n, 'readonly', function (os) { return os.getAll(); }), 2500, LOAD_ERR).catch(function () { return LOAD_ERR; });
   }));
+  // 关键：任一 store 读取超时或抛错，说明 IDB 此刻不可靠；绝不能把「没读到」当成「空库」，
+  // 否则 init 会用空/种子 state 调 persistAll() 清空真实数据。
+  if (rs.some(function (r) { return r === LOAD_ERR || !Array.isArray(r); })) return { ok: false, failed: true, empty: false };
   const map = {}; names.forEach(function (n, i) { map[n] = rs[i]; });
-  if (!map.entries || !map.entries.length) return false;
+  const empty = !map.entries || !map.entries.length;
   names.forEach(function (n) { if (map[n]) state[n] = map[n]; });
   try {
-    const d = await withTimeout(tx('dict', 'readonly', function (os) { return os.getAll(); }), 1200, null);
-    state.dict = (d && d[0]) || null;
-    const m = await withTimeout(tx('meta', 'readonly', function (os) { return os.get('state'); }), 1200, null);
-    if (m && m.value) state.meta = Object.assign(state.meta, m.value);
+    const d = await withTimeout(tx('dict', 'readonly', function (os) { return os.getAll(); }), 1500, LOAD_ERR);
+    if (d !== LOAD_ERR && Array.isArray(d)) state.dict = d[0] || null;
+    const m = await withTimeout(tx('meta', 'readonly', function (os) { return os.get('state'); }), 1500, LOAD_ERR);
+    if (m !== LOAD_ERR && m && m.value) state.meta = Object.assign(state.meta, m.value);
   } catch (e) {}
-  return true;
+  return { ok: true, failed: false, empty: empty };
 }
-function applySeedUpgrade() {
+// v4.9：allowSeed 仅在「确认是全新空库且无云端数据」时才为 true；
+// 启动期绝不因 IDB 未装载完成而误灌种子（这正是 141 条种子覆盖 150 条真实数据的元凶之一）。
+function applySeedUpgrade(allowSeed) {
   const S = global.LIFEOS_SEED;
   const CLONE = function (x) { return JSON.parse(JSON.stringify(x)); };
   const KEYS = ['books','habits','topics','manual','capsules','attachments','projects','focus','career','weeklyReviews','schedule','scheduleLog','financePlan','financeTx','debts','photoGroups'];
-  if (!state.meta.seeded && state.entries.length === 0 && S) {
+  if (allowSeed && !state.meta.seeded && state.entries.length === 0 && S) {
     state.entries = CLONE(S.entries || []); state.goals = CLONE(S.goals || []);
     state.persons = CLONE(S.persons || []); state.links = CLONE(S.links || []);
     KEYS.forEach(function (k) { state[k] = CLONE(S[k] || []); });
     state.dict = S.dict ? CLONE(S.dict) : null;
     state.meta.seeded = true;
   }
-  if (S && state.entries.length) {
+  // 补齐空缺子表（不动已有 entries/dailyNotes），仅在确认读到真实数据后调用
+  if (allowSeed && S && state.entries.length) {
     KEYS.forEach(function (k) {
       const seedArr = S[k] || [];
       if (!state[k] || state[k].length === 0) state[k] = CLONE(seedArr);
@@ -327,10 +347,9 @@ function loadFromPack(p) {
   state.meta.seeded = true;
 }
 
-/* ============ 初始化 ============ */
+/* ============ 初始化（v4.9 严格分阶段，杜绝「未装载先覆写」） ============ */
 async function init() {
-  // 启动口径：localStorage 若仍是旧版全量 pack，则它是较新数据源、优先采信；
-  // 若已是轻量 meta（__idb:true），则从 IndexedDB 全量装载。
+  // 阶段 0：读 localStorage。轻量 meta 仅补 meta；旧版全量 pack 优先采信。
   let lsFull = false, raw = null;
   try { raw = localStorage.getItem(LS_FALLBACK); } catch (e) {}
   if (raw) {
@@ -340,19 +359,46 @@ async function init() {
       else if (validatePack(p)) { loadFromPack(p); lsFull = true; }
     } catch (e) {}
   }
-  applySeedUpgrade();
+  // 阶段 1：打开 IndexedDB
   idb = await openDB();
-  if (idb && !lsFull) {
-    const ok = await loadFromIDBAll();
-    if (ok) applySeedUpgrade();
+  if (!idb) {
+    // IDB 打不开：绝不用空 state 覆盖已有 localStorage 全量兜底（v4.1 后兜底可能是唯一副本）。
+    // 保持 ready 信号发出（让同步层从云端拉取），并后台重试打开主存。
+    loadFailed = true;
+    scheduleIDBRetry();
+    markReady();
+    return state;
   }
-  // 确保首次种子落盘；IDB 暂不可用时保留全量兜底，随后后台重试恢复主存
-  if (!idb) { emergencyFull(); scheduleIDBRetry(); }
-  else writeFallbackMeta();
-  if (idb) persistAll().catch(function () {});
+  // 阶段 2：从 IDB 全量装载（仅当 localStorage 不是更优先的全量 pack）
+  if (lsFull) {
+    // localStorage 全量 pack 为较新数据源：写回 IDB 后转轻量 meta
+    applySeedUpgrade(true);
+    writeFallbackMeta();
+    persistAll().catch(function () {});
+    markReady();
+    return state;
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = await loadFromIDBAll();
+    if (r.ok) {
+      // 阶段 3：确认读成功（真数据或真空库）后，才允许 seed 补齐与落盘
+      loadFailed = false;
+      applySeedUpgrade(r.empty);
+      writeFallbackMeta();
+      persistAll().catch(function () {});
+      markReady();
+      return state;
+    }
+    // 读超时/异常：绝不 seed、绝不 persistAll，短暂后重试一次
+    loadFailed = true;
+  }
+  // 连续两次读失败：标记失败，保持 state 为空，绝不覆写 IDB/localStorage 真实数据。
+  // 同步层会等待就绪后强制从云端拉取恢复，恢复时通过 origCommit 一次性写回 IDB。
+  loadFailed = true;
+  markReady();
   return state;
 }
-// 启动瞬间 IDB 打开超时（受限/繁忙环境）不代表不可用：延迟重试，恢复后自动把 localStorage 收回轻量 meta
+// 启动瞬间 IDB 打开超时（受限/繁忙环境）不代表不可用：延迟重试，恢复后先装载再落盘
 let idbRetry = 0;
 function scheduleIDBRetry() {
   if (idb || idbRetry >= 3) return;
@@ -361,7 +407,15 @@ function scheduleIDBRetry() {
     if (idb) return;
     idb = await openDB();
     if (!idb) { scheduleIDBRetry(); return; }
-    persistAll().catch(function () {});
+    const r = await loadFromIDBAll();
+    if (r.ok) {
+      loadFailed = false;
+      applySeedUpgrade(r.empty);
+      writeFallbackMeta();
+      persistAll().catch(function () {});
+    } else {
+      scheduleIDBRetry();
+    }
   }, 1200);
 }
 
@@ -444,11 +498,14 @@ async function addLink(from_id, to_id, relation) {
 let writeChain = Promise.resolve();
 function commit() {
   try { fallbackSave(); } catch (e) { return Promise.reject(new Error('本地存储写入失败')); }
-  if (!idb) return Promise.resolve();
+  // v4.9：IDB 装载失败时禁止 persistAll()（它会 clearStore 全库），避免用空 state 清空真实主存。
+  // 同步层导入云端真实数据后会先调用 markAdopted() 解除门禁。
+  if (!idb || loadFailed) return Promise.resolve();
   const job = writeChain.then(function () { return persistAll(); }).catch(function () { /* 降级：localStorage 已有完整副本 */ });
   writeChain = job.catch(function () {});
   return job;
 }
+function markAdopted() { loadFailed = false; }
 
 /* ============ DailyNote（7 区块，按 date upsert） ============ */
 const DN_BLOCKS = ['A','B','C','D','E','F','G'];
@@ -930,5 +987,6 @@ global.Engine = {
   saveSchedule, saveScheduleLog, saveFinancePlan, saveFinanceTx, saveDebt, savePhotoGroup, saveDict,
   weekDates, scheduleDayLog, scheduleWeekMatrix, financeStats, dictList, capsuleUnlocked,
   storageInfo, loadFromIDBAll, ALL_STORES,
+  isReady, whenReady, storageHealth, markAdopted,
 };
 })(window);

@@ -152,7 +152,7 @@
     return (h >>> 0).toString(36) + ':' + s.length;
   }
   function detectLocal() {
-    if (applying) return;
+    if (applying || engineUnloaded()) return;
     const fp = localFingerprint();
     if (syncedFp !== null && fp !== syncedFp) { dirty = true; lastChangeAt = Date.now(); }
   }
@@ -171,6 +171,8 @@
         });
       }
       s.meta.seeded = true;
+      // v4.9：导入云端真实数据后解除 Engine 的 loadFailed 门禁，使这份数据能真正落盘到 IDB
+      if (E.markAdopted) E.markAdopted();
       await origCommit();
     } finally {
       applying = false;
@@ -216,18 +218,53 @@
     return out;
   }
 
-  /* ---------------- 同步主循环（写入即推 · 直推省一跳 · 条件轮询） ---------------- */
+  /* ---------------- v4.9 完整性护栏：绝不用「显著更少 / 未装载完成」的本地数据覆盖云端 ---------------- */
+  // 本地条目骤降通常是「页面重开时 IDB 未装载干净 → 残留种子/空库」，而非用户逐条删除。
+  // 一旦命中，一律改为从云端恢复，彻底掐断「重开页面 → 清空云端」的闭环。
+  const SEED_ENTRY_HINT = 145; // 预置档案约 140 条，序列化后 ~141 条
+  function isShrunken(local, remoteData) {
+    if (!remoteData) return false;
+    const le = (local.entries || []).length;
+    const ln = (local.dailyNotes || []).length;
+    const re = (remoteData.entries || []).length;
+    const rn = (remoteData.dailyNotes || []).length;
+    // 云端日记数 > 本地：用户几乎不会批量删日记，本地日记归零/变少基本可判定为未装载完整
+    if (rn > ln) return true;
+    // 云端条目显著更多（差值 > 8 或本地不足云端 92%），且本地接近种子规模
+    if (re >= 40 && (re - le > 8 || (le < re * 0.92 && le <= SEED_ENTRY_HINT))) return true;
+    return false;
+  }
+  function engineUnloaded() {
+    return (E && E.storageHealth && (E.storageHealth().loadFailed || !E.storageHealth().idb)) ||
+           (E && E.isReady && !E.isReady());
+  }
+
+  /* ---------------- 同步主循环（先核对云端规模 · 完整性护栏 · 条件轮询） ---------------- */
   async function doPush(remote, presetEnv) {
     setStatus('sync');
     const env = presetEnv || { v: 2, rev: Math.max(Date.now(), (st.baseRev || 0) + 1), device: st.device, at: new Date().toISOString(), data: E.serialize('full') };
+    // 护栏兜底：任何推送前，若本地显著少于已知云端且不强制，拒绝覆盖
+    if (!presetsSafe(env, remote)) {
+      if (remote && remote.env) { await applyRemote(remote.env); setStatus('ok'); return env; }
+    }
     const payload = await encodeEnv(env);
     let sha;
     try { sha = await writeRemote(remote.sha, payload); }
     catch (e) {
       if (!(e && (e.status === 409 || e.status === 422))) throw e;
-      // 两端几乎同时写：重取 sha 后重试，仍遵循「合并不丢数据」
+      // 两端几乎同时写：重取 sha 后按合并优先重试，绝不整包覆盖对端新数据
       const rr = await readRemote();
-      sha = await writeRemote(rr.sha, payload);
+      if (rr.env && env.data) {
+        const merged = mergePack(env.data, rr.env.data);
+        env.data = merged;
+        env.rev = Math.max(Date.now(), rr.env.rev + 1);
+        const mp = await encodeEnv(env);
+        sha = await writeRemote(rr.sha, mp);
+        await applyPack(merged);
+        if (L && L.renderAll) L.renderAll();
+      } else {
+        sha = await writeRemote(rr.sha, payload);
+      }
     }
     syncedFp = localFingerprint();
     dirty = false;
@@ -235,32 +272,36 @@
     setStatus('ok');
     return env;
   }
+  function presetsSafe(env, remote) {
+    if (engineUnloaded()) return false;
+    if (remote && remote.env && isShrunken(env.data, remote.env.data)) return false;
+    return true;
+  }
   async function sync(force) {
     if (syncing) { rerun = true; return; }
     syncing = true;
     try {
       detectLocal();
-      // 快路径：仅当本机已与云端建立基线（baseRev>0）且有改动、握有 sha 时才直推，
-      // 避免刚初始化/旧缓存设备用种子整包覆盖云端真实数据。
-      if (dirty && st.sha && st.baseRev && !force) {
-        try { await doPush({ sha: st.sha }); return; }
-        catch (e) {
-          if (!(e && (e.status === 409 || e.status === 422))) throw e;
-          // sha 过期（另一端刚推过）：落到下方正常路径重取远端再决策
-        }
-      }
+      // 先读云端再决策：取消「不读云端直接 PUT」的危险快路径。ETag 304 廉价且不计配额，
+      // 换来的是每次推送前都能看到云端真实规模，从根上防止残缺本地覆盖云端。
+      // 注意：引擎未装载完成时仍要走此流程，为的是「从云端拉取恢复」，只是绝不推送。
       const remote = await readRemote();
       st.sha = remote.sha;
       if (remote.notModified) {
+        // 引擎未装载完整、304 无响应体可取：清 ETag 重拉一次完整云端数据来恢复
+        if (engineUnloaded()) { st.etag = null; rerun = true; return; }
         if (dirty && st.baseRev) await doPush({ sha: st.sha });
         else setStatus('ok');
         return;
       }
       const rev = remote.env ? remote.env.rev : 0;
-      if (!remote.env) { await doPush(remote); return; }
+      if (!remote.env) { if (!engineUnloaded()) await doPush(remote); return; }
 
-      // 防线一：本机尚无同步基线（首次打开 / 旧缓存 / 重装），一律先拉取云端对齐，
-      // 绝不用本机种子或陈旧副本覆盖云端已有的真实数据。
+      // 防线 A（最高优先）：本地未装载完整或显著少于云端 → 强制以云端恢复，绝不推送
+      if (engineUnloaded() || (!force && isShrunken(E.serialize('full'), remote.env.data))) {
+        await applyRemote(remote.env); setStatus('ok'); return;
+      }
+      // 防线一：本机尚无同步基线（首次打开 / 旧缓存 / 重装），一律先拉取云端对齐
       if (!st.baseRev && !force) { await applyRemote(remote.env); setStatus('ok'); return; }
 
       if (rev === st.baseRev) {
@@ -271,8 +312,7 @@
       if (rev < st.baseRev) { await doPush(remote); return; }
 
       if (force) { await doPush(remote); return; }
-      // 防线二：云端有本机未见的新数据，且本机也有刚做的编辑 →
-      // 先把两端合并（以云端为基底，保留本机新增与较新编辑），再推合并结果，绝不整包覆盖。
+      // 防线二：云端有本机未见的新数据，且本机也有刚做的编辑 → 合并优先，绝不整包覆盖
       if (dirty) {
         const merged = mergePack(E.serialize('full'), remote.env.data);
         const env = { v: 2, rev: Math.max(Date.now(), rev + 1), device: st.device, at: new Date().toISOString(), data: merged };
@@ -356,6 +396,9 @@
   /* ---------------- 启动：包装真实写入口 + 定时器 ---------------- */
   let origCommit = null;
   const WRITE_RE = /^(save|add|update|remove|upsert|restore|log|toggle|import|rollback|convert|resolve|commit|mark|persist)/;
+  // persistMeta 仅记录「打开过哪个模块」，goto() 每次切页都会调，不属于用户数据变更，
+  // 不能据它置 dirty（否则页面加载瞬间就会误触发推送）。
+  const NO_DIRTY = { persistMeta: true, markAdopted: true, markExported: true };
   function hookWrites() {
     if (!E || origCommit) return;
     origCommit = E.commit;
@@ -365,7 +408,7 @@
       E[k] = function () {
         const p = fn.apply(E, arguments);
         if (applying) localDuringApply = true;
-        else { dirty = true; lastChangeAt = Date.now(); schedulePush(); }
+        else if (!NO_DIRTY[k]) { dirty = true; lastChangeAt = Date.now(); schedulePush(); }
         return p;
       };
     });
@@ -399,8 +442,8 @@
     navigator.serviceWorker.addEventListener('message', function (ev) {
       if (ev.data && ev.data.type === 'lifeos:reload') {
         try {
-          if (!sessionStorage.getItem('lifeos.swReloaded.v46')) {
-            sessionStorage.setItem('lifeos.swReloaded.v47', '1');
+          if (!sessionStorage.getItem('lifeos.swReloaded.v49')) {
+            sessionStorage.setItem('lifeos.swReloaded.v49', '1');
             location.reload();
           }
         } catch (e) {}
@@ -410,9 +453,12 @@
       if (reg.waiting) { try { reg.waiting.postMessage({ type: 'lifeos:skipWaiting' }); } catch (e) {} }
     }).catch(function () {});
   }
-  function init() {
+  async function init() {
     E = global.Engine; L = global.LifeOS;
     if (!E || !E.serialize) return;
+    // v4.9 就绪门禁：等 Engine 完整装载（或明确读失败）后才挂写钩子/定时器/首次同步，
+    // 杜绝「页面刚打开、IDB 还没读完就置 dirty 并把种子/空库推上云」。
+    if (E.whenReady) await E.whenReady();
     loadSt();
     hookWrites();
     mountCard();
