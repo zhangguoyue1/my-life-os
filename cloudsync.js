@@ -156,10 +156,9 @@
     const fp = localFingerprint();
     if (syncedFp !== null && fp !== syncedFp) { dirty = true; lastChangeAt = Date.now(); }
   }
-  async function applyRemote(env) {
-    const pack = env.data;
+  async function applyPack(pack) {
     const err = E.validatePack(pack);
-    if (err) throw new Error('云端数据校验失败：' + err);
+    if (err) throw new Error('数据校验失败：' + err);
     applying = true;
     try {
       const s = E.state;
@@ -173,29 +172,60 @@
       }
       s.meta.seeded = true;
       await origCommit();
-      syncedFp = localFingerprint();
-      dirty = false;
-      st.baseRev = env.rev; st.sha = null; st.etag = null; st.lastSyncAt = env.at; saveSt();
-      if (L && L.renderAll) L.renderAll();
-      else if (L && L.goto) L.goto(L.curPage);
     } finally {
       applying = false;
       // 落库期间用户又改了数据：立刻补推，防止两边同时写时丢掉这次改动
       if (localDuringApply) { localDuringApply = false; dirty = true; schedulePush(); }
     }
   }
+  async function applyRemote(env) {
+    await applyPack(env.data);
+    syncedFp = localFingerprint();
+    dirty = false;
+    st.baseRev = env.rev; st.sha = null; st.etag = null; st.lastSyncAt = env.at; saveSt();
+    if (L && L.renderAll) L.renderAll();
+    else if (L && L.goto) L.goto(L.curPage);
+  }
+  /* 非破坏性合并：以云端为基底，保留本机新增与较新编辑，绝不整包覆盖丢数据 */
+  function mergePack(local, remote) {
+    const out = JSON.parse(JSON.stringify(remote));
+    function newer(a, b, field) {
+      const ta = String((a && (a[field] || a.updated_at)) || '');
+      const tb = String((b && (b[field] || b.updated_at)) || '');
+      return ta >= tb ? a : b;
+    }
+    ['entries', 'persons', 'goals', 'books', 'capsules', 'projects', 'habits', 'topics'].forEach(function (k) {
+      if (!Array.isArray(local[k]) || !Array.isArray(remote[k])) return;
+      const map = {};
+      remote[k].forEach(function (x) { if (x && x.id != null) map[x.id] = x; });
+      local[k].forEach(function (x) {
+        if (!x || x.id == null) return;
+        map[x.id] = map[x.id] ? newer(x, map[x.id], 'updated_at') : x;
+      });
+      out[k] = Object.keys(map).map(function (id) { return map[id]; });
+    });
+    if (Array.isArray(local.dailyNotes) && Array.isArray(remote.dailyNotes)) {
+      const map = {};
+      remote.dailyNotes.forEach(function (x) { if (x && x.date) map[x.date] = x; });
+      local.dailyNotes.forEach(function (x) {
+        if (!x || !x.date) return;
+        map[x.date] = map[x.date] ? newer(x, map[x.date], 'edited_date') : x;
+      });
+      out.dailyNotes = Object.keys(map).map(function (d) { return map[d]; });
+    }
+    return out;
+  }
 
   /* ---------------- 同步主循环（写入即推 · 直推省一跳 · 条件轮询） ---------------- */
-  async function doPush(remote) {
+  async function doPush(remote, presetEnv) {
     setStatus('sync');
-    const pack = E.serialize('full');
-    const env = { v: 2, rev: Math.max(Date.now(), (st.baseRev || 0) + 1), device: st.device, at: new Date().toISOString(), data: pack };
+    const env = presetEnv || { v: 2, rev: Math.max(Date.now(), (st.baseRev || 0) + 1), device: st.device, at: new Date().toISOString(), data: E.serialize('full') };
     const payload = await encodeEnv(env);
     let sha;
     try { sha = await writeRemote(remote.sha, payload); }
     catch (e) {
       if (!(e && (e.status === 409 || e.status === 422))) throw e;
-      // 两端几乎同时写：重取 sha 后重试，仍遵循「本机改动优先落地」
+      // 两端几乎同时写：重取 sha 后重试，仍遵循「合并不丢数据」
       const rr = await readRemote();
       sha = await writeRemote(rr.sha, payload);
     }
@@ -210,8 +240,9 @@
     syncing = true;
     try {
       detectLocal();
-      // 快路径：本地有未同步改动且握有云端 sha → 直接 PUT，省掉先 GET 的一整跳往返
-      if (dirty && st.sha && !force) {
+      // 快路径：仅当本机已与云端建立基线（baseRev>0）且有改动、握有 sha 时才直推，
+      // 避免刚初始化/旧缓存设备用种子整包覆盖云端真实数据。
+      if (dirty && st.sha && st.baseRev && !force) {
         try { await doPush({ sha: st.sha }); return; }
         catch (e) {
           if (!(e && (e.status === 409 || e.status === 422))) throw e;
@@ -221,13 +252,17 @@
       const remote = await readRemote();
       st.sha = remote.sha;
       if (remote.notModified) {
-        // 云端未变：本机有改动或强制同步就直推，否则已同步
-        if (dirty || force) await doPush({ sha: st.sha });
+        if (dirty && st.baseRev) await doPush({ sha: st.sha });
         else setStatus('ok');
         return;
       }
       const rev = remote.env ? remote.env.rev : 0;
       if (!remote.env) { await doPush(remote); return; }
+
+      // 防线一：本机尚无同步基线（首次打开 / 旧缓存 / 重装），一律先拉取云端对齐，
+      // 绝不用本机种子或陈旧副本覆盖云端已有的真实数据。
+      if (!st.baseRev && !force) { await applyRemote(remote.env); setStatus('ok'); return; }
+
       if (rev === st.baseRev) {
         if (dirty || force) await doPush(remote);
         else { st.lastSyncAt = remote.env.at; setStatus('ok'); }
@@ -235,10 +270,18 @@
       }
       if (rev < st.baseRev) { await doPush(remote); return; }
 
-      // 云端更新：本机有未同步改动就先落地（不依赖两端时钟，避免时钟偏差把刚写的改动回滚），
-      // 否则直接拉取云端。个人单用户场景编辑后即推，冲突窗口极小。
-      if (dirty && !force) await doPush(remote);
-      else { await applyRemote(remote.env); setStatus('ok'); }
+      if (force) { await doPush(remote); return; }
+      // 防线二：云端有本机未见的新数据，且本机也有刚做的编辑 →
+      // 先把两端合并（以云端为基底，保留本机新增与较新编辑），再推合并结果，绝不整包覆盖。
+      if (dirty) {
+        const merged = mergePack(E.serialize('full'), remote.env.data);
+        const env = { v: 2, rev: Math.max(Date.now(), rev + 1), device: st.device, at: new Date().toISOString(), data: merged };
+        await applyPack(merged);
+        await doPush(remote, env);
+        if (L && L.renderAll) L.renderAll();
+        return;
+      }
+      await applyRemote(remote.env); setStatus('ok');
     } catch (e) {
       lastError = (e && e.message) || String(e);
       setStatus(navigator.onLine === false ? 'offline' : 'error', lastError);
@@ -285,7 +328,7 @@
   }
   function bindCard() {
     const b = function (id, fn) { const el = document.getElementById(id); if (el) el.onclick = fn; };
-    b('csNow', function () { toast('正在同步…'); sync(true); });
+    b('csNow', function () { toast('正在同步…'); detectLocal(); sync(); });
     b('csPull', async function () {
       try {
         st.etag = null;
@@ -357,7 +400,7 @@
       if (ev.data && ev.data.type === 'lifeos:reload') {
         try {
           if (!sessionStorage.getItem('lifeos.swReloaded.v46')) {
-            sessionStorage.setItem('lifeos.swReloaded.v46', '1');
+            sessionStorage.setItem('lifeos.swReloaded.v47', '1');
             location.reload();
           }
         } catch (e) {}
