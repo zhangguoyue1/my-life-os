@@ -740,35 +740,107 @@ function capModalV4(id) {
   };
 }
 
-/* ============ 七、读书档案（摘录可选自己新增的书 + 分类字典 + 去无用标签提示） ============ */
+/* ============ 七、读书档案（v5.0.4：一行快速加 + 待读/已读分组） ============
+ * 专家评审共识（产品/交互/工程三方）：
+ *   1. 零弹窗快速加：书名 + 状态，回车即加；去重、连录、成功反馈。
+ *   2. 待读（含在读）与已读两段分组，零点击预分流；弃读仅在「全部」里出现，不碎片化。
+ *   3. 只改本覆盖层（M.books = V4_books），不动 engine.js / cloudsync.js 同步主循环。
+ */
+let booksFilter = '全部';
+let booksQuickBusy = false;
+function normBookTitle(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
+function bookStatusCls(s) {
+  if (s === '已读') return 'done';
+  if (s === '在读') return 'doing';
+  if (s === '弃读') return 'drop';
+  return 'todo';
+}
+function bookCardV4(b, linked) {
+  const st = b.status || '待读';
+  return '<div class="card"><div class="card-t">' + esc(b.category || '读书') +
+    '<span class="lnk v4-bst v4-bst-' + bookStatusCls(st) + '">' + esc(st) + '</span></div>' +
+    '<div class="card-big" style="font-size:16px">' + esc(b.title) + '</div>' +
+    '<div class="card-sub">' + esc(b.author || '佚名') + (b.rating ? ' · 评分 ' + esc(b.rating) : '') + '</div>' +
+    (b.note ? '<div class="card-sub">' + esc(b.note) + '</div>' : '') +
+    '<div style="margin-top:9px"><button class="btn ghost sm" data-act="book" data-id="' + esc(b.id) + '">查看摘录 ' + linked.length + ' 条</button> ' +
+    (st !== '已读' ? '<button class="btn ghost sm" data-act="markRead" data-id="' + esc(b.id) + '">标为已读</button> ' : '') +
+    '<button class="btn ghost sm" data-act="editBook" data-id="' + esc(b.id) + '">编辑</button></div></div>';
+}
+async function booksQuickAdd() {
+  if (booksQuickBusy) return;
+  const inp = $('#bkQuickTitle'), sel = $('#bkQuickStatus');
+  const title = inp ? inp.value.trim() : '';
+  if (!title) return;
+  const hit = (E.state.books || []).find(function (b) { return normBookTitle(b.title) === normBookTitle(title); });
+  if (hit) { toast('《' + hit.title + '》已在书架，不用重复加'); if (inp) inp.select(); return; }
+  booksQuickBusy = true;
+  const status = sel ? sel.value : '待读';
+  const now = new Date().toISOString();
+  try {
+    await E.saveBook({ id: E.uid(), title: title, author: '', category: '', status: status,
+      rating: '', note: '', start_at: '', end_at: '', linked_entries: [],
+      created_at: now, updated_at: now });
+    toast('已加入「' + status + '」');
+    // 加完看得见：若当前筛选与新增状态不符，自动切到对应分组
+    if (booksFilter === '已读' && status !== '已读') booksFilter = '待读';
+    if (booksFilter === '待读' && status === '已读') booksFilter = '已读';
+    L.renderAll();
+    const again = $('#bkQuickTitle'); if (again) again.focus();
+  } catch (e) { toast('保存失败：' + (e && e.message ? e.message : '未知原因'), true); }
+  booksQuickBusy = false;
+}
 function V4_books() {
-  const box = $('#booksBody');
+  const box = $('#booksBody'); if (!box) return;
   const books = E.state.books || [], exs = E.state.entries.filter(function (e) { return e.type === 'excerpt'; });
-  const cats = E.dictList('book_categories');
-  let h = head('读书档案', '新增摘录时可直接选自己加过的书 · 分类在「系统管理」里维护',
-    '<button class="btn sm" data-act="addBook">＋ 新增书</button><button class="btn ghost sm" data-act="addExcerpt">＋ 记摘录</button>');
+  const todo = books.filter(function (b) { return b.status === '待读' || b.status === '在读' || b.status === '想读'; });
+  const done = books.filter(function (b) { return b.status === '已读'; });
+  const other = books.filter(function (b) { return todo.indexOf(b) < 0 && done.indexOf(b) < 0; });
+  let h = head('读书档案', '想到就加，读没读一眼看清 · 详情与摘录仍可点开补',
+    '<button class="btn sm" data-act="addBook">＋ 新增书（详细）</button><button class="btn ghost sm" data-act="addExcerpt">＋ 记摘录</button>');
+  // 一行快速加：零弹窗、回车即加、默认待读
+  h += '<div class="v4-quick">' +
+    '<input class="inp" id="bkQuickTitle" aria-label="书名" placeholder="书名，回车加入书单" enterkeyhint="done" autocomplete="off">' +
+    '<select class="inp" id="bkQuickStatus" aria-label="状态">' + ['待读', '在读', '已读', '弃读'].map(function (s) {
+      return '<option' + (s === '待读' ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+    '<button class="btn" id="bkQuickAdd">＋ 加入</button></div>';
   h += '<div class="stat-row">' + [['书目', books.length], ['摘录与读后感', exs.length],
-    ['已读', books.filter(function (b) { return b.status === '已读'; }).length],
-    ['待读', books.filter(function (b) { return b.status === '待读' || b.status === '想读'; }).length]]
+    ['已读', done.length], ['待读', todo.length]]
     .map(function (x) { return '<div class="stat"><div class="n">' + x[1] + '</div><div class="l">' + x[0] + '</div></div>'; }).join('') + '</div>';
-  h += '<div class="grid g2">' + books.map(function (b) {
-    const linked = exs.filter(function (e) { return e.book_id === b.id; });
-    return '<div class="card"><div class="card-t">' + esc(b.category || '读书') + '<span class="lnk">' + esc(b.status || '未分类') + '</span></div>' +
-      '<div class="card-big" style="font-size:16px">' + esc(b.title) + '</div>' +
-      '<div class="card-sub">' + esc(b.author || '佚名') + (b.rating ? ' · 评分 ' + esc(b.rating) : '') + '</div>' +
-      (b.note ? '<div class="card-sub">' + esc(b.note) + '</div>' : '') +
-      '<div style="margin-top:9px"><button class="btn ghost sm" data-act="book" data-id="' + b.id + '">查看摘录 ' + linked.length + ' 条</button> ' +
-      '<button class="btn ghost sm" data-act="editBook" data-id="' + b.id + '">编辑</button></div></div>';
-  }).join('') + '</div>';
+  // 筛选：计数写进标签，避免状态只靠颜色表达
+  h += '<div class="v4-tabs">' + [['全部', books.length], ['待读', todo.length], ['已读', done.length]].map(function (x) {
+    return '<button class="v4-tab' + (booksFilter === x[0] ? ' on' : '') + '" data-filter="' + x[0] + '" aria-pressed="' + (booksFilter === x[0]) + '">' +
+      x[0] + ' <span>' + x[1] + '</span></button>'; }).join('') + '</div>';
+  const sections = [];
+  if (booksFilter !== '已读') sections.push(['待读与在读', todo, '输入书名回车加入，或点「标为已读」']);
+  if (booksFilter !== '待读') sections.push(['已读', done, '读完的书把足迹留在这里']);
+  if (booksFilter === '全部' && other.length) sections.push(['其它', other, '']);
+  h += sections.map(function (sec) {
+    const list = sec[1];
+    return '<div class="v4-sec-t">' + esc(sec[0]) + ' <span>' + list.length + '</span></div>' +
+      (list.length ? '<div class="grid g2">' + list.map(function (b) {
+        return bookCardV4(b, exs.filter(function (e) { return e.book_id === b.id; }));
+      }).join('') + '</div>' : '<div class="empty">' + esc(sec[2] || '这里还空着') + '</div>');
+  }).join('');
   box.innerHTML = h;
-  $$('[data-act]', box).forEach(function (b) { b.onclick = function () {
+  $$('[data-act]', box).forEach(function (b) { b.onclick = async function () {
     const act = b.dataset.act, id = b.dataset.id;
     if (act === 'addBook') bookModalV4();
     if (act === 'editBook') bookModalV4(id);
     if (act === 'addExcerpt') excerptModalV4();
     if (act === 'book') showBookV4(id);
+    if (act === 'markRead') {
+      const cur = (E.state.books || []).find(function (x) { return x.id === id; });
+      if (cur) {
+        await E.saveBook(Object.assign({}, cur, { status: '已读', updated_at: new Date().toISOString() }));
+        booksFilter = '已读'; toast('已标为已读'); L.renderAll();
+      }
+    }
   };});
-};
+  $$('.v4-tab', box).forEach(function (t) { t.onclick = function () { booksFilter = t.dataset.filter; V4_books(); }; });
+  const ti = $('#bkQuickTitle'), add = $('#bkQuickAdd');
+  if (ti) ti.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); booksQuickAdd(); } };
+  if (add) add.onclick = function () { booksQuickAdd(); };
+}
 function bookModalV4(id) {
   const b = id ? (E.state.books || []).find(function (x) { return x.id === id; }) : null;
   const cats = E.dictList('book_categories');
