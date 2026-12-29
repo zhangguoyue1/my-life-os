@@ -4,6 +4,9 @@
  */
 (function () {
 'use strict';
+// v5.0.1 修复：无参 IIFE 内不可直接引用 global.AttStore（原会抛 ReferenceError）。
+// 与 engine.js / cloudsync.js / attstore.js 的 (function (global) { ... })(window) 约定一致。
+const global = window;
 window.LifeOSModules = {};
 function U() { return window.LifeOS; }
 const M = window.LifeOSModules;

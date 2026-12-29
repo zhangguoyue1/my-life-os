@@ -220,7 +220,7 @@ function init() {
       storageInfo: function () { return E.storageInfo(); },
     };
     applyNav();
-    document.title = '今天 · Life OS v4.1';
+    document.title = '今天 · Life OS v5.0.1';
   } catch (err) { console.error('[LifeOS v4.1] init failed', err); }
 }
 setTimeout(init, 340);

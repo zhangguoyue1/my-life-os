@@ -4,6 +4,10 @@
  */
 (function () {
 'use strict';
+// v5.0.1 修复：本文件为无参 IIFE，原代码直接引用 global.AttStore 会抛 ReferenceError，
+// 导致照片墙渲染中断/上传失败。与 engine.js / cloudsync.js / attstore.js 的
+// (function (global) { ... })(window) 约定保持一致，显式绑定 global = window。
+const global = window;
 
 let L = null, E = null;
 let M = null;
@@ -1043,7 +1047,7 @@ function init() {
       openScheduleMaintain: openScheduleMaintain,
       mapLink: mapLink,
     };
-    document.title = '今天 · Life OS v4';
+    document.title = '今天 · Life OS v5.0.1';
     L.renderAll();
   } catch (err) { console.error('[LifeOS v4] init failed', err); }
 }

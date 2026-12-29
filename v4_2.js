@@ -280,7 +280,7 @@ function bindCommon() {
 function sync() {
   if (!L || !E || !E.state) return;
   // v4_1 层启动晚于本层，会覆盖标题；由最新层持续纠正为实际版本
-  if (document.title !== '今天 · Life OS v4.2') document.title = '今天 · Life OS v4.2';
+  if (document.title !== '今天 · Life OS v5.0.1') document.title = '今天 · Life OS v5.0.1';
   const p = L.curPage;
   if (p === 'today') enhanceToday();
   else if (p === 'weekly') enhanceWeekly();
@@ -292,7 +292,7 @@ function init() {
   L = window.LifeOS; E = window.Engine;
   if (!L || !E || !E.state || !E.state.entries || !E.state.entries.length) { setTimeout(init, 80); return; }
   try {
-    document.title = '今天 · Life OS v4.2';
+    document.title = '今天 · Life OS v5.0.1';
     sync();
     setTimeout(sync, 420); // 覆盖 v4_1 层 340ms 时的标题设置
     setInterval(sync, 700);
