@@ -279,8 +279,7 @@ function bindCommon() {
 /* ============ 启动与自愈同步 ============ */
 function sync() {
   if (!L || !E || !E.state) return;
-  // v4_1 层启动晚于本层，会覆盖标题；由最新层持续纠正为实际版本
-  if (document.title !== '今天 · Life OS v5.0.1') document.title = '今天 · Life OS v5.0.1';
+  // 标题只由 index.html 定义一次，增量层不参与，避免启动时标题/地址栏反复跳版本号
   const p = L.curPage;
   if (p === 'today') enhanceToday();
   else if (p === 'weekly') enhanceWeekly();
@@ -292,9 +291,8 @@ function init() {
   L = window.LifeOS; E = window.Engine;
   if (!L || !E || !E.state || !E.state.entries || !E.state.entries.length) { setTimeout(init, 80); return; }
   try {
-    document.title = '今天 · Life OS v5.0.1';
     sync();
-    setTimeout(sync, 420); // 覆盖 v4_1 层 340ms 时的标题设置
+    setTimeout(sync, 420); // 覆盖较晚启动的增强层，保证界面增强补齐
     setInterval(sync, 700);
     window.LifeOSV42 = {
       ready: true,

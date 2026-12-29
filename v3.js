@@ -710,7 +710,7 @@ function init() {
     setTimeout(settleDefault, 800);
     if (!E.state.meta.onboarded) setTimeout(showOnboard, 400);
     maybeAutoBackup();
-    document.title = '今天 · Life OS v3.1';
+    // 页面标题只由 index.html 定义一次，增量层不得改写（避免启动时标题/地址栏反复跳版本号）
     window.LifeOSV3 = { ready: true, pages: ['today', 'weekly', 'career', 'profile'], openCmd, showOnboard, setupAutoBackup };
   } catch (err) {
     console.error('[LifeOS v3] init failed', err);

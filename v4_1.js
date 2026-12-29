@@ -220,7 +220,7 @@ function init() {
       storageInfo: function () { return E.storageInfo(); },
     };
     applyNav();
-    document.title = '今天 · Life OS v5.0.2';
+    // 标题由 index.html 统一定义，此处不改写
   } catch (err) { console.error('[LifeOS v4.1] init failed', err); }
 }
 setTimeout(init, 340);

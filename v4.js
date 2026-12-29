@@ -1047,7 +1047,7 @@ function init() {
       openScheduleMaintain: openScheduleMaintain,
       mapLink: mapLink,
     };
-    document.title = '今天 · Life OS v5.0.1';
+    // 标题由 index.html 统一定义，此处不改写
     L.renderAll();
   } catch (err) { console.error('[LifeOS v4] init failed', err); }
 }
