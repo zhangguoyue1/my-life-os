@@ -3,8 +3,8 @@
  *          导致「同步异常 / 待办不同步」。改为 network-first 并在更新后主动
  *          通知页面刷新一次，确保所有设备始终运行与云端格式匹配的同步层。
  */
-const CACHE = 'lifeos-v5-0-1';
-const SHELL = ['./', './index.html', './styles.css', './v3.css', './v4.css', './v4_1.css', './v4_2.css', './lifeclock.css', './notesview.css', './shortcuts.css', './diarynotes.css', './cloudsync.css', './seed.js', './engine.js', './modules.js', './app.js', './v3.js', './v4.js', './v4_1.js', './v4_2.js', './lifeclock.js', './notes.js', './notesview.js', './shortcuts.js', './diarynotes.js', './attstore.js', './cloudsync.js', './manifest.json', './icon.svg'];
+const CACHE = 'lifeos-v5-0-2';
+const SHELL = ['./', './index.html', './styles.css', './v3.css', './v4.css', './v4_1.css', './v4_2.css', './lifeclock.css', './notesview.css', './shortcuts.css', './diarynotes.css', './cloudsync.css', './backup.css', './seed.js', './engine.js', './modules.js', './app.js', './v3.js', './v4.js', './v4_1.js', './v4_2.js', './lifeclock.js', './notes.js', './notesview.js', './shortcuts.js', './diarynotes.js', './attstore.js', './cloudsync.js', './backup.js', './manifest.json', './icon.svg'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
 });

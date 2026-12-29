@@ -364,6 +364,18 @@
     renderCard();
   }
 
+  /* ---------------- 受控 API（供 v5.0.2 备份/回滚层复用，不改动上方同步主循环） ---------------- */
+  // 独立请求封装：允许调用方自带 query（如 ?ref=<commit_sha>），与 ghRaw 的自动 ?ref=main 互不干扰。
+  async function ghAny(method, path, body) {
+    const h = { 'Authorization': 'Bearer ' + CFG.t, 'Accept': 'application/vnd.github+json' };
+    if (body) h['Content-Type'] = 'application/json';
+    const r = await fetch(API + path, { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    const txt = await r.text();
+    let d = null; try { d = JSON.parse(txt); } catch (e) {}
+    if (!r.ok) { const err = new Error((d && d.message) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+    return d || {};
+  }
+
   /* ---------------- 写钩子与定时器 ---------------- */
   let origCommit = null;
   const WRITE_RE = /^(save|add|update|remove|upsert|restore|log|toggle|import|rollback|convert|resolve|commit|mark|persist)/;
@@ -424,6 +436,11 @@
     forcePush: function () { return sync(true); },
     forcePull: async function () { st.etag = null; const r = await readRemote(); if (r.env) { await applyRemote(r.env); st.sha = r.sha; saveSt(); setStatus('ok'); } },
     mergePack: mergePack, syncPack: syncPack,
+    // v5.0.2 备份层专用：只读受控导出，不暴露 token、不提供任意删除能力
+    gh: ghAny,
+    cfg: function () { return { o: CFG.o, r: CFG.r, p: CFG.p, b: CFG.b }; },
+    readRemote: readRemote, writeRemote: writeRemote,
+    encodeEnv: encodeEnv, decodeEnv: decodeEnv,
     _raw: function () { return { cfg: Object.assign({}, CFG, { t: '***' }), st: st }; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 60); });
