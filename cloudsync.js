@@ -18,7 +18,8 @@
     o: 'zhangguoyue1', r: 'my-life-os-data', p: 'lifeos.json', b: 'main'
   };
   const ST_KEY = 'lifeos.sync.state.v2';
-  const LOCAL_MS = 300, POLL_MS = 1000, PUSH_WAIT = 0;
+  // v5.1.0：1s 轮询 × 双设备 ≈ 7200 次/时 > GitHub 5000/h 限流，降为 5s（不动主循环逻辑）
+  const LOCAL_MS = 300, POLL_MS = 5000, PUSH_WAIT = 0;
   const MAIN_JSON_LIMIT = 900000;   // 未压缩主包上限（留足余量，正常约 200KB）
   const MAIN_B64_LIMIT = 400000;    // gzip 后 base64 上限（正常约 60KB）
 
