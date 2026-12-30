@@ -1,0 +1,40 @@
+/* Life OS v5.5.0 · 人生编年 · 纯 CSS 纵向时间轴，沿用 v51/v53 令牌，零图形库 */
+.v55-muted{font-size:12px;color:var(--ink3);padding:14px;text-align:center}
+.v55-miles{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.v55-mile{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12px;
+  border-left:2px solid var(--wood-line);padding:5px 0 5px 12px}
+.v55-mile-d{font-family:var(--serif);font-size:11.5px;color:var(--wood-d);white-space:nowrap;width:88px;flex:none}
+.v55-mile-c{font-size:10.5px;color:var(--sage-d);background:var(--sage-l);border-radius:4px;padding:2px 7px;white-space:nowrap}
+.v55-mile-t{color:var(--ink2);cursor:pointer;border-bottom:1px dashed var(--wood-line)}
+.v55-mile-t:hover{color:var(--wood-d);border-bottom-color:var(--wood-d)}
+
+.v55-timeline{position:relative;margin:4px 0 6px;padding-left:18px;
+  border-left:1px solid var(--wood-line)}
+.v55-year{position:relative;margin-bottom:20px}
+.v55-year::before{content:'';position:absolute;left:-24px;top:6px;width:11px;height:11px;
+  border-radius:50%;background:var(--wood-d);border:2px solid var(--paper)}
+.v55-year-h{display:flex;align-items:baseline;gap:10px;margin-bottom:9px}
+.v55-year-h b{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--wood-d)}
+.v55-year-h span{font-size:11px;color:var(--ink3)}
+.v55-month{position:relative;padding:0 0 9px 0}
+.v55-month-h{display:flex;align-items:center;gap:8px;font-size:11.5px}
+.v55-month-h i{width:6px;height:6px;border-radius:50%;background:var(--sage);flex:none}
+.v55-month-h b{font-weight:600;color:var(--sage-d);min-width:34px}
+.v55-month-h span{color:var(--ink3);font-size:10.5px}
+.v55-month-t{display:flex;flex-direction:column;gap:3px;margin:3px 0 0 14px}
+.v55-t{font-size:11.5px;color:var(--ink2);cursor:pointer;width:fit-content;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px dashed transparent}
+.v55-t:hover{color:var(--wood-d);border-bottom-color:var(--wood-d)}
+.v55-month-t em{font-style:normal;font-size:10px;color:var(--ink3);margin-top:-2px}
+
+.v55-marks{display:flex;flex-direction:column;gap:7px}
+.v55-mark{display:flex;gap:10px;font-size:11.5px;line-height:1.8}
+.v55-mark b{color:var(--wood-d);font-weight:600;min-width:40px;flex:none}
+.v55-mark span{color:var(--ink3);word-break:break-word}
+
+@media (max-width:820px){
+  .v55-mile-d{width:100%}
+  .v55-year-h b{font-size:17px}
+  .v55-timeline{padding-left:14px}
+  .v55-year::before{left:-20px}
+}
