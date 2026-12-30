@@ -1,0 +1,29 @@
+/* Life OS v5.4.0 · 关系与认知网络 · 纯 SVG 样式，沿用 v51/v53 令牌 */
+.v54-svg{display:block;width:100%;height:auto;max-width:760px;margin:6px auto 4px;
+  background:var(--wood-l);border:1px solid var(--wood-line);border-radius:10px}
+.v54-ring{fill:none;stroke:var(--wood-line);stroke-dasharray:3 6}
+.v54-edge{stroke:var(--sage);opacity:.42;stroke-linecap:round}
+.v54-edge:hover{opacity:.9}
+.v54-node{cursor:pointer}
+.v54-node circle{stroke:var(--paper);stroke-width:2}
+.v54-node text{font-size:10.5px;fill:var(--ink2);font-family:var(--serif);pointer-events:none}
+.v54-node:hover circle{stroke:var(--wood-d);stroke-width:3}
+.v54-node.person circle{fill:var(--wood-d)}
+.v54-node.person text{fill:var(--wood-d);font-weight:600;font-size:11.5px}
+.v54-node.entry circle{fill:var(--sage)}
+.v54-node.tag circle{fill:var(--gold-d, #A8843F)}
+.v54-legend{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:8px 0 4px}
+.v54-legend span{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:6px}
+.v54-legend i{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--sage)}
+.v54-legend i.person{background:var(--wood-d)}
+.v54-legend i.tag{background:var(--gold-d, #A8843F)}
+.v54-cap{font-size:11px;color:var(--ink3);text-align:center;line-height:1.8;margin-top:4px}
+.v54-muted{font-size:12px;color:var(--ink3);padding:18px;text-align:center}
+.v54-t{font-size:10.5px;font-weight:400;color:var(--wood-d);letter-spacing:0;margin-left:8px}
+
+@media (max-width:820px){
+  .v54-svg{max-width:100%}
+  .v54-node text{font-size:9px}
+  .v54-node.person text{font-size:10px}
+  .v54-legend{gap:10px}
+}
