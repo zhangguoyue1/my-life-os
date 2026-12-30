@@ -27,7 +27,7 @@
   let st = { baseRev: 0, sha: null, etag: null, lastSyncAt: null, device: null, snap: null };
   let dirty = false, lastChangeAt = 0;
   let applying = false, localDuringApply = false, syncing = false, rerun = false;
-  let tLocal = null, tPoll = null, tPush = null, bc = null;
+  let tLocal = null, tPoll = null, tPush = null, tRetry = null, bc = null;
   let status = 'sync', note = '', lastError = '';
 
   /* ---------------- 工具 ---------------- */
@@ -320,6 +320,11 @@
     } catch (e) {
       lastError = (e && e.message) || String(e);
       setStatus(navigator.onLine === false ? 'offline' : 'error', lastError);
+      // v5.1.0：轮询降频到 5s 后，网络抖动的恢复也要快；错误后 1.5s 单次重试，不新增常驻定时器
+      if (!tRetry) tRetry = setTimeout(function () {
+        tRetry = null;
+        if (status === 'error' || status === 'offline') sync();
+      }, 1500);
     } finally {
       syncing = false;
       if (rerun) { rerun = false; sync(); }
