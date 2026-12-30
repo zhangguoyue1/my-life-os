@@ -141,10 +141,14 @@
       const x = SYSTEMS.find(function (y) { return y.k === b.dataset.v51sys; }); if (x) L.goto(x.to);
     }; });
     // 现有分组标题加上系统归属标签，不改链接顺序（v4_1 applyNav 仍可正常工作）
-    $$('.nav-h:not(.v3-navh)', nav).forEach(function (h) {
-      const a = h.nextElementSibling;
-      const k = a ? PAGE_SYS[a.dataset.page] : '';
-      if (k && h.dataset.v51 !== '1') { h.dataset.v51 = '1'; h.textContent = sysName(k) + ' · ' + h.textContent.replace(/^◆\s*/, ''); }
+    // 注意：v3 层会给所有 .nav-h 加 v3-navh class，不能用 :not(.v3-navh) 过滤；按标题文本匹配更稳。
+    const NAV_LABEL = [['L1', '人生记录'], ['L2', '人生记录'], ['L3', '认知成长 · 个人资产'], ['L4', '人生规划 · 人生作品']];
+    $$('.nav-h', nav).forEach(function (h) {
+      if (h.dataset.v51 === '1') return;
+      const t = h.textContent.trim();
+      const hit = NAV_LABEL.find(function (x) { return t.indexOf(x[0]) === 0; });
+      if (!hit) return;
+      h.dataset.v51 = '1'; h.textContent = hit[1] + ' · ' + t;
     });
   }
 
